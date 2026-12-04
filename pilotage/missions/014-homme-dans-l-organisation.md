@@ -77,7 +77,7 @@ aucune
 
 ## Tests
 
-- `python3 tests/test_plafond_humain.py` (19 cas, faux `gh`, sans réseau),
+- `python3 tests/test_plafond_humain.py` (30 cas, faux `gh`, sans réseau ; plus un essai à la main contre le vrai `gh`, plafond à 1 puis à 2 avec une PR ouverte),
   `python3 tests/test_alignement_livre.py` (marqueurs 1.2.0), les autres tests des hooks,
   `python3 scripts/verifier_version.py`, `claude plugin validate .` (version épinglée de la CI).
 

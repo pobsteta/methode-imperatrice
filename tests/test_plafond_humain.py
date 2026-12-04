@@ -19,10 +19,16 @@ HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks",
 C = "g" + "h"  # le hook de la session lit aussi ce fichier : pas de commande en clair
 
 FAUX_GH = """#!/usr/bin/env python3
-import os, sys
+import json, os, sys
 if os.environ.get("FAUX_GH_PANNE"):
     sys.exit(1)
-print(os.environ.get("FAUX_GH_PR", "[]"))
+prs = json.loads(os.environ.get("FAUX_GH_PR", "[]"))
+if sys.argv[1] == "pr":
+    if os.environ.get("FAUX_GH_SANS_GRAPHQL"):  # session dans le nuage : `gh pr` refusé
+        sys.exit(1)
+    print(json.dumps(prs))
+elif sys.argv[1] == "api":
+    print(json.dumps([{"number": p["number"], "draft": p["isDraft"]} for p in prs]))
 """
 
 EQUIPE = """# Équipe
@@ -51,7 +57,9 @@ def prs(ouvertes, brouillons=0):
 
 def verdict(commande, cwd, bin_dir, liste, panne=False):
     env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"], FAUX_GH_PR=liste)
-    if panne:
+    if panne == "graphql":
+        env["FAUX_GH_SANS_GRAPHQL"] = "1"
+    elif panne:
         env["FAUX_GH_PANNE"] = "1"
     entree = json.dumps({"tool_input": {"command": commande}, "cwd": cwd})
     return subprocess.run([sys.executable, HOOK], input=entree, env=env,
@@ -94,6 +102,25 @@ def main():
             ("plafond non chiffré", f"{C} pr create --fill", sans_chiffre, prs(9), False, 0),
             ("hors d'un dépôt", f"{C} pr create --fill", hors_depot, prs(9), False, 0),
             ("gh ne répond pas", f"{C} pr create --fill", trois, prs(9), True, 0),
+            # Par l'API REST (sessions dans le nuage, où `gh pr` est refusé).
+            ("API : création au plafond", f"{C} api repos/o/r/pulls -f title=x -f head=b -f base=main",
+             trois, prs(3), "graphql", 2),
+            ("API : création sous le plafond", f"{C} api repos/o/r/pulls -f title=x -f head=b -f base=main",
+             trois, prs(2), "graphql", 0),
+            ("API : brouillon au plafond", f"{C} api repos/o/r/pulls -f title=x -F draft=true",
+             trois, prs(3), "graphql", 0),
+            ("API : lecture des PR", f"{C} api repos/o/r/pulls", trois, prs(3), "graphql", 0),
+            ("API : lecture avec filtre", f"{C} api 'repos/o/r/pulls?state=open'", trois, prs(3), "graphql", 0),
+            ("API : GET explicite", f"{C} api -X GET repos/o/r/pulls -f state=open", trois, prs(3), "graphql", 0),
+            ("API : POST explicite", f"{C} api --method POST repos/o/r/pulls --input pr.json",
+             trois, prs(3), "graphql", 2),
+            ("API : sortie du brouillon au plafond", f"{C} api -X POST repos/o/r/pulls/12/ccr/ready_for_review",
+             trois, prs(3), "graphql", 2),
+            ("API : commentaire de PR", f"{C} api repos/o/r/pulls/12/comments -f body=x",
+             trois, prs(3), "graphql", 0),
+            ("API : fusion", f"{C} api -X PUT repos/o/r/pulls/12/merge", trois, prs(3), "graphql", 0),
+            ("API : comptage quand `pr list` marche", f"{C} api repos/o/r/pulls -f title=x",
+             trois, prs(3), False, 2),
         ]
         echecs = 0
         for quoi, commande, cwd, liste, panne, attendu in cas:
