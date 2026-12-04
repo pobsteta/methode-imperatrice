@@ -16,6 +16,25 @@ s'oriente ; une boucle précipitée saute directement à l'action.
 1. **Observer** : lire `pilotage/kanban.md`, les PR ouvertes, les dernières lignes de
    `pilotage/journal.md`. Combien de PR attendent Pascal ? Si le plafond humain est atteint,
    **ne lance rien** : dis-le, et propose de relire plutôt que de produire.
+   Le plafond est **câblé** (hook `plafond_humain` : au plafond, aucune PR de plus n'est
+   ouverte ni sortie du brouillon) ; tu ne le contournes pas, et tu ne changes pas le
+   chiffre de `pilotage/equipe.md` : il est à Pascal. Inscris alors une ligne `plafond`
+   au journal :
+   `AAAA-MM-JJ · Claude (orchestrateur) · cycle N · plafond · en attente : n PR · plafond : p`
+   **Deux cycles de suite au plafond** (la ligne `plafond` du cycle précédent est au
+   journal) : ce n'est plus un à-coup, c'est l'organisation (règle propre au plugin,
+   hors livre : skill `methode`, « Le structurel d'abord »). Inscris une ligne `écart`
+   (attendu : des PR relues au rythme écrit ; vu : le plafond tenu deux cycles) et
+   propose à Pascal de **réduire la voilure** : moins de missions en parallèle, des
+   missions plus petites, une ambition redescendue, ou une mission dont il rend la
+   main. Tu cherches la cause dans la Méthode, les Moyens, le Milieu, la Mesure et le
+   Management avant la Main-d'œuvre : tu ne proposes jamais à Pascal de relire plus
+   vite ni plus longtemps.
+   **Le bilan en retard** (hors livre, même section) : compte, dans la rubrique
+   « Livraisons » du kanban, les lignes `cycle N` écrites depuis la dernière ligne
+   `bilan du`. Si ce nombre atteint le « Bilan au plus tard tous les » de
+   `pilotage/equipe.md` (5 cycles par défaut), **ne lance rien** : dis-le et propose
+   `/bilan`. Pascal peut passer outre ; c'est alors une ligne `écart`, signée de lui.
    Pose la question du carnet des écarts (fiche n° 3) :
    *qu'avons-nous vu que nous n'attendions pas ?* Et l'avons-nous vérifié ? Dans les
    rendus des agents, les tests, les retours de Pascal. Pour chaque écart, propose une

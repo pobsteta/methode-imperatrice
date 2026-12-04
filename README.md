@@ -23,10 +23,10 @@ garde-fous viennent d'ici, sans copie.
 | Élément | Contenu |
 |---|---|
 | **Commandes** | `/imperatrice:demarrer` (installer la méthode dans un projet), `/imperatrice:brief` (Abstraction, porte n° 1), `/imperatrice:mission` (staffing, porte n° 2), `/imperatrice:boucle` (OODA, porte n° 3), `/imperatrice:bilan` (PDCA) ; `boucle` et `bilan` se closent sur une livraison différente de la précédente |
-| **La méthode** | skill `imperatrice:methode` : les six A, la règle de staffing, les trois temps de la main (prendre, donner, rendre) et son degré, le harnais en huit points (dont le journal et « ma réponse d'abord »), le crible FRANCE, plier ou tenir, la liste de contrôle d'auto-relecture avant « prêt » (`liste-de-controle.md`, pour l'acquéreur et le testeur) |
+| **La méthode** | skill `imperatrice:methode` : les six A, la règle de staffing, les trois temps de la main (prendre, donner, rendre) et son degré, le harnais en huit points (dont le journal et « ma réponse d'abord »), le crible FRANCE, plier ou tenir, trois règles hors livre (le structurel d'abord, câbler pour l'Homme, le doute), la liste de contrôle d'auto-relecture avant « prêt » (`liste-de-controle.md`, pour l'acquéreur et le testeur) |
 | **Agents** | `contradicteur`, `acquereur`, `archiviste`, `analyste`, `afficheur`, `dev`, `testeur`, `relecteur` |
-| **Garde-fous** (hooks Python 3) | pas de commit ni de push sur `main`, pas de push forcé ; `pilotage/journal.md` en ajout seul (commandes filtrées, et résultat vérifié à chaque arrêt et en CI) ; pas de « terminé » sans tests verts (`.claude/test-command`, attente du verrou comprise, 630 s au plus) ; au second arrêt sans tests verts, l'agent sort mais c'est inscrit au journal |
-| **Gabarits** | fiche de mission (ma réponse d'abord, valeur provisoire à mesurer avant gel, critère d'arrêt de la relecture), ADR au crible FRANCE (« prêts à payer ? »), `CLAUDE.md`, brief, équipe, kanban (cartes, cycles et livraisons), journal (lignes `écart` et `cap`) |
+| **Garde-fous** (hooks Python 3) | pas de commit ni de push sur `main`, pas de push forcé ; pas de PR de plus (ni sortie du brouillon) quand le plafond humain de `pilotage/equipe.md` est atteint ; `pilotage/journal.md` en ajout seul (commandes filtrées, et résultat vérifié à chaque arrêt et en CI) ; pas de « terminé » sans tests verts (`.claude/test-command`, attente du verrou comprise, 630 s au plus) ; au second arrêt sans tests verts, l'agent sort mais c'est inscrit au journal |
+| **Gabarits** | fiche de mission (ma réponse d'abord, valeur provisoire à mesurer avant gel, critère d'arrêt de la relecture), ADR au crible FRANCE (« prêts à payer ? »), `CLAUDE.md`, brief (ma réponse d'abord, ce qui me ferait changer d'avis), équipe (plafond humain, contradicteur humain), kanban (cartes, cycles et livraisons), journal (lignes `écart`, `cap`, `avis` et `plafond`) |
 
 ## Installer dans un projet
 
@@ -187,6 +187,31 @@ délégation, rien ne change : l'IA propose, Pascal tranche.
   le mieux, pas vers le plus » ; l'`analyste` connaît les huit M d'Ishikawa ;
   l'`acquereur`, le piège de la donnée sans question.
 
+**Ce que change la 1.2.0** (demandé par Pascal le 4 décembre 2026 ; fiche
+`pilotage/missions/014-homme-dans-l-organisation.md`) : trois règles propres au plugin,
+hors livre, tirées d'une lecture de la méthode au crible de la théorie de
+l'autodétermination, des six sentiments de Cog'X et des entretiens d'Albert Moukheiber.
+
+- **Le structurel d'abord** : le plafond humain se dit aussi en heures de relecture par
+  semaine et en jours sans relecture ; deux cycles de suite au plafond, `/boucle` inscrit
+  un `écart` et propose de réduire la voilure ; `/bilan` demande « Sur ce cycle, de quoi
+  as-tu manqué ? » (six sentiments), et la réponse règle l'organisation, jamais la
+  personne.
+- **Câbler aussi pour l'Homme** : nouveau garde-fou `plafond_humain`, qui refuse
+  `gh pr create` (hors brouillon) et `gh pr ready` quand le nombre de PR ouvertes hors
+  brouillon atteint le plafond de `pilotage/equipe.md`. Il laisse passer quand il ne sait
+  pas (pas de plafond écrit, `gh` muet) et ne voit pas une PR ouverte autrement que par
+  `gh` dans Bash. `/boucle` ne lance rien quand le `/bilan` est en retard (5 cycles par
+  défaut) : règle écrite, pas câblée.
+- **Le doute** : sous « Ma réponse d'abord », Pascal écrit « Ce qui me ferait changer
+  d'avis » (brief et fiche de mission) ; `pilotage/equipe.md` nomme un contradicteur
+  humain (« aucun » est permis, nommé et justifié) ; chaque changement d'avis s'inscrit
+  au journal (ligne `avis`), et zéro ligne `avis` sur un cycle est une alerte au `/bilan`.
+
+Dans un projet déjà démarré, les gabarits ne sont pas recopiés : ajouter à la main les
+nouvelles rubriques de `pilotage/equipe.md`. Le garde-fou, lui, s'applique dès la mise à
+jour, sur le plafond déjà écrit.
+
 **Note de la 0.2.0 — le hook de tests ne fixe plus `ANDROID_HOME`** (ADR 0001). Jusqu'en
 0.1.0, il le fixait à `~/Android/Sdk` (ou `~/Library/Android/sdk`) quand la variable et
 `local.properties` manquaient. Un projet Android l'écrit désormais lui-même :
@@ -212,6 +237,7 @@ Ce que la CI rejoue, à lancer avant de pousser :
 
 ```sh
 python3 tests/test_garde_main.py
+python3 tests/test_plafond_humain.py
 python3 tests/test_journal_ajout_seul.py
 python3 tests/test_tests_obligatoires.py
 python3 tests/test_verifier_version.py
