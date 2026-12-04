@@ -42,11 +42,38 @@ un monde qui a changé.
    plus** (chapitre 15) : le temps gagné se rend au terrain et aux Hommes ; il ne se
    convertit pas d'office en missions de plus, et le plafond humain ne monte pas parce
    que les agents vont plus vite.
+7. **Ce qui a manqué à l'Homme** (règle propre au plugin, hors livre : skill
+   `methode`, « Le structurel d'abord »). Une seule question, posée à Pascal, et à
+   chaque personne de l'équipe s'il y en a : **« Sur ce cycle, de quoi as-tu manqué ? »**
+   Tu proposes les six réponses, il en retient zéro, une ou plusieurs :
+   - **le contrôle de la situation** : décider de son travail, voir l'effet de ce qu'on fait ;
+   - **l'efficacité personnelle** : se sentir capable de la tâche ;
+   - **l'effort équilibré** : ni trop, ni trop peu, avec les moyens qu'il faut ;
+   - **le lien social** : travailler avec d'autres personnes, pas seulement avec des agents ;
+   - **l'utilité** : savoir à qui cela sert ;
+   - **le développement de soi** : apprendre, savoir faire plus qu'avant.
+
+   Compte aussi les lignes `plafond` du journal depuis le dernier bilan. **La réponse
+   règle l'organisation, jamais la personne** : pour chaque manque retenu, tu proposes
+   un changement de Mission, de Moyens, de rythme ou d'équipe (un plafond plus bas, un
+   jour sans relecture, une mission rendue ou reprise, une visite au bénéficiaire, un
+   contradicteur humain), et jamais un conseil à Pascal sur lui-même. Tu ne poses pas de
+   diagnostic. Pascal tranche ; le réglage retenu s'écrit dans `pilotage/equipe.md`.
+8. **Le doute a-t-il servi ?** (hors livre : skill `methode`, « Le doute »). Compte les
+   lignes `avis` du journal depuis le dernier bilan, et relis les « Ce qui me ferait
+   changer d'avis » du brief et des fiches du cycle : le fait attendu est-il arrivé ?
+   **Zéro ligne `avis` sur le cycle est une alerte, pas un succès** : ou Pascal avait
+   raison partout, ou la contradiction ne mord pas. Dis-le, et propose l'un des deux :
+   nommer un contradicteur humain (rubrique de `pilotage/equipe.md`), ou donner au
+   `contradicteur` d'autres sources ou un autre modèle (harnais, point Équipe : éviter
+   une seule voix répétée). Si un contradicteur humain est nommé, prépare ce que Pascal
+   lui montrera du bilan.
 
 ## Sortie
 
 Une page : le Pareto avec son trait, les trous de mémoire, le réglage du centre de
-gravité, les changements d'équipe proposés. Puis :
+gravité, les changements d'équipe proposés, ce qui a manqué à l'Homme et le réglage
+proposé, le compte des lignes `avis`. Puis :
 **« Qu'avons-nous décidé, qui fait quoi, d'ici quand ? »**
 
 Puis la question de la livraison, à la distance de la grande boucle (règle propre au

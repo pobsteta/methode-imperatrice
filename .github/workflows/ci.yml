@@ -23,6 +23,9 @@ jobs:
       - name: Tests du hook garde_main
         run: python3 tests/test_garde_main.py
 
+      - name: Tests du hook plafond_humain
+        run: python3 tests/test_plafond_humain.py
+
       - name: Tests du hook journal_ajout_seul
         run: python3 tests/test_journal_ajout_seul.py
 

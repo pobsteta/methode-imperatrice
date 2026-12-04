@@ -41,7 +41,11 @@ Sinon : arrête-toi et propose `/brief`.
    divise ; partage d'intention seulement dans la portée d'une délégation, pour ce qui
    ne touche que le dépôt et se défait.
 5. **Appliquer le plafond humain** : pas plus de missions en revue simultanée que le
-   plafond de `pilotage/equipe.md`. Le reste va en « planifié ».
+   plafond de `pilotage/equipe.md`. Le reste va en « planifié ». Ce plafond est câblé
+   (hook `plafond_humain`). Si les rubriques « Plafond humain » (heures de relecture,
+   jours sans relecture) et « Contradicteur humain » de `pilotage/equipe.md` sont
+   vides, demande-les à Pascal, une question à la fois, avant de proposer l'équipe :
+   ce sont ses chiffres et son choix, tu ne les remplis pas pour lui.
 6. **Écrire chaque fiche** dans `pilotage/missions/NNN-titre.md` à partir du
    gabarit `fiche-mission.md` (à côté de ce fichier), harnais en huit points compris (brief, harnais,
    journal, tests, terrain, équipe, ma réponse d'abord, qui tranche). La rubrique « Peut » du

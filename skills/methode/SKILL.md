@@ -1,6 +1,6 @@
 ---
 name: methode
-description: Texte de référence de la méthode de l'Impératrice (Pascal Obstétar) - les six A, la règle de staffing « un Homme, une mission, des moyens », les trois temps de la main (prendre, donner, rendre), le degré de la main, le harnais en huit points, le crible FRANCE, la règle du sommier. À lire avant toute décision d'équipe, avant /mission et quand un agent hésite sur son rôle.
+description: Texte de référence de la méthode de l'Impératrice (Pascal Obstétar) - les six A, la règle de staffing « un Homme, une mission, des moyens », les trois temps de la main (prendre, donner, rendre), le degré de la main, le harnais en huit points, le crible FRANCE, la règle du sommier, et trois règles hors livre (le structurel d'abord, câbler pour l'Homme, le doute). À lire avant toute décision d'équipe, avant /mission et quand un agent hésite sur son rôle.
 ---
 # La méthode de l'Impératrice appliquée à une équipe d'agents IA
 
@@ -150,7 +150,8 @@ Conséquences pour le dimensionnement :
 2. **Une mission se dit en une phrase.** Une mission qui en demande deux est deux missions.
 3. **Le plafond humain** (fiche n° 13) : *la toupie ne se fatigue pas, mais les Hommes si.*
    Le nombre de missions menées en parallèle est plafonné par la capacité de relecture de
-   Pascal, fixée dans `pilotage/equipe.md` (par défaut : **3 PR ouvertes à la fois**). Au-delà,
+   Pascal, fixée dans `pilotage/equipe.md` (par défaut : **3 PR ouvertes à la fois**), et
+   câblée par le hook `plafond_humain` (« Trois règles hors livre »). Au-delà,
    les missions attendent dans la colonne « planifié ». **Vers le mieux, pas vers le
    plus** (chapitre 15) : le temps que l'IA fait gagner ne se convertit pas d'office en
    missions de plus ; le plafond ne monte pas parce que les agents vont plus vite.
@@ -279,6 +280,69 @@ dans l'ordre du livre : d'abord « si je tiens, qui paie ? », puis
 *Le prix s'écrit avant, au pire. Attendre peut être une façon de plier pour un autre.*
 Pour un agent : si c'est l'utilisateur sur le terrain ou la justesse des données qui paie,
 il ne plie pas en silence ; il remonte à Pascal, le prix écrit.
+
+## Trois règles hors livre : l'Homme d'abord dans l'organisation
+
+Ces trois règles sont **propres au plugin, hors livre** (version 1.2.0, demandées par
+Pascal le 4 décembre 2026). Elles appliquent à l'homme qui pilote ce que le livre
+applique déjà aux agents et à l'équipe. Leurs sources sont des textes de vulgarisation
+et des entretiens : elles servent de crible, pas de preuve. Toute correction de Pascal
+prime.
+
+### Le structurel d'abord
+
+Le livre le dit du burn-out (chapitre 9) : c'est le travail qui est en cause, donc la
+façon dont on l'organise. Quand l'Homme fatigue, on règle d'abord l'organisation
+(Mission, Moyens, rythme, équipe), ensuite seulement on regarde la personne. Demander à
+quelqu'un de tenir, de s'adapter ou de « travailler sa résilience » à la place, c'est ce
+qu'Albert Moukheiber appelle une inversion de responsabilité.
+
+- Le **plafond humain** de `pilotage/equipe.md` se dit en PR, en heures de relecture par
+  semaine et en jours sans relecture. Seul Pascal le change.
+- **Deux cycles de suite au plafond** : `/boucle` inscrit une ligne `écart` et propose de
+  réduire la voilure. La cause se cherche dans la Méthode, les Moyens, le Milieu, la
+  Mesure et le Management avant la Main-d'œuvre (fiche n° 6).
+- À chaque `/bilan`, une question : **« Sur ce cycle, de quoi as-tu manqué ? »**, avec
+  six réponses possibles (contrôle de la situation, efficacité personnelle, effort
+  équilibré, lien social, utilité, développement de soi). **La réponse règle
+  l'organisation, jamais la personne.** Le lien social compte : un homme seul avec ses
+  agents n'a pas d'équipe ; le bénéficiaire qu'on va voir et le contradicteur humain en
+  tiennent lieu.
+
+### Câbler aussi pour l'Homme
+
+« Ce qui est interdit se câble » vaut pour l'homme comme pour l'agent : savoir qu'il
+faudrait s'arrêter ne suffit pas à s'arrêter (le livre le dit de l'effet MUM, chapitre 8).
+
+- Le plafond de PR est **câblé** : le hook `plafond_humain` refuse d'ouvrir une PR, ou
+  de la sortir du brouillon, quand le nombre de PR qui attendent Pascal atteint le
+  plafond. Une PR en brouillon passe : elle n'attend pas encore Pascal. Le hook ne voit
+  que `gh` lancé dans Bash (`gh pr`, ou `gh api` là où `gh pr` est refusé), et laisse
+  passer quand il ne sait pas (pas de plafond écrit, `gh` muet).
+- Le **bilan en retard** est écrit, pas câblé : passé le nombre de cycles de
+  `pilotage/equipe.md` (5 par défaut) sans `/bilan`, `/boucle` ne lance rien et le
+  propose. Pascal peut passer outre ; c'est inscrit (`écart`).
+
+### Le doute
+
+« Ma réponse d'abord » protège Pascal de la machine ; elle ne le protège pas de sa
+première idée. Et le `contradicteur` est une IA que Pascal règle lui-même.
+
+- Sous sa réponse d'abord, Pascal écrit **« Ce qui me ferait changer d'avis »** (brief et
+  fiche de mission). « Rien » est une réponse, et une alerte.
+- Un **contradicteur humain** est nommé dans `pilotage/equipe.md`, consulté à la porte
+  n° 1 et à chaque `/bilan`. C'est Pascal qui lui pose le fait ; l'orchestrateur le
+  prépare. « Aucun » est permis : c'est un sacrifice, nommé et justifié.
+- Chaque changement d'avis de Pascal s'inscrit (ligne `avis`). **Zéro ligne `avis` sur
+  un cycle est une alerte** : ou Pascal avait raison partout, ou la contradiction ne
+  mord pas.
+
+Sources : Cog'X, « L'engagement au travail : un problème de motivation ? » (les six
+sentiments) ; Albert Moukheiber, *Neuromania* (Allary, 2024), et ses entretiens :
+« Le neuromanagement simplifie à outrance les vrais enjeux organisationnels »
+(Welcome to the Jungle, 11 décembre 2024), « Psycho Boulot : pourquoi est-il important
+de douter au travail ? » (Welcome to the Jungle), « Le cerveau est instrumentalisé à des
+fins idéologiques ou mercantiles » (Bon Pote, 2024).
 
 ## Les pièges à éviter (fiche n° 15)
 

@@ -9,8 +9,28 @@
 
 ## Plafond humain
 
+> Règle propre au plugin, hors livre (skill `methode`, « Le structurel d'abord ») : le
+> plafond se règle sur ce que Pascal peut tenir, pas sur ce que les agents produisent.
+> La première ligne est **câblée** (hook `plafond_humain`) : au plafond, aucune PR de
+> plus n'est ouverte ni sortie du brouillon. Seul Pascal change ces chiffres.
+
 - **PR ouvertes en même temps, au plus :** 3
+- **Heures de relecture par semaine, au plus :** _…_
+- **Jours sans relecture :** _…_
+- **Bilan au plus tard tous les :** 5 cycles
 - **Rythme de relecture de Pascal :** _…_
+
+## Contradicteur humain
+
+> Règle propre au plugin, hors livre (skill `methode`, « Le doute »). Le `contradicteur`
+> est une IA que Pascal règle lui-même : une personne lui manque. « Aucun » est une
+> réponse, mais c'est un sacrifice : il se nomme et se justifie, comme au crible FRANCE.
+
+- **Nom :** _une personne que le projet touche ou qui s'y connaît (utilisateur du
+  terrain, collègue, pair), ou « aucun »._
+- **Consulté à :** _la porte n° 1 (brief et spec), et à chaque `/bilan` ; d'autres
+  moments si Pascal le veut._
+- **Si « aucun », pourquoi, et jusqu'à quand :** _…_
 
 ## Délégation
 
