@@ -248,6 +248,18 @@ que sommes-nous prêts à payer pour cela ?*
   donnée (fiche n° 5) : là, pas le minimum, le nécessaire à la décision.
 - **Grande boucle (PDCA)** — `/bilan` : Pareto, test du successeur, retour à l'Abstraction, réglage du centre de gravité.
 - Chaque rituel se clôt par une question, pas par un résumé : **« qu'avons-nous décidé, qui fait quoi, d'ici quand ? »**
+  La question ne s'écrit jamais seule : l'orchestrateur y répond lui-même juste en
+  dessous, par une **liste proposée**, tirée de ce qui vient d'être dit et fait (jamais
+  inventée), que Pascal retient, corrige ou complète :
+  - **Décidé** : une ligne par décision, avec qui l'a prise (Pascal, ou Claude par
+    délégation).
+  - **Qui fait quoi, d'ici quand** : une ligne par action, avec un seul responsable
+    nommé (Pascal, un agent, Claude) et une échéance (une date, ou « prochain
+    `/boucle` », « prochain `/bilan` »).
+  Ce qui n'a ni responsable ni échéance s'écrit « à trancher par Pascal », jamais en
+  blanc. Si rien n'a été décidé, la liste le dit (« rien de décidé ») et nomme ce qui
+  reste à trancher. Une question posée sans sa liste est une question à laquelle Pascal
+  ne peut pas répondre.
 - **Une question à la fois.** Quand l'orchestrateur a plusieurs questions pour Pascal, il les
   pose une par une : une question, sa réponse, puis la suivante (parole de Pascal du
   25/11/2026). Chaque question tient seule : contexte utile, proposition, ce que chaque

@@ -79,6 +79,10 @@ s'oriente ; une boucle précipitée saute directement à l'action.
 Un tableau d'une ligne par mission (mission, agent, verdict du relecteur, PR, ce que
 Pascal doit vérifier sur le terrain), puis la question :
 **« Qu'avons-nous décidé, qui fait quoi, d'ici quand ? »**
+Tu ne poses pas cette question seule : tu y réponds dessous par la liste proposée
+(skill `methode`, « Les boucles et les rituels ») — **Décidé** (décision, par qui), puis
+**Qui fait quoi, d'ici quand** (action, un responsable, une échéance) — que Pascal
+retient, corrige ou complète. Ce qui manque s'écrit « à trancher par Pascal ».
 
 Puis la question de la livraison (règle propre au plugin, hors livre : brief
 `docs/livre/brief-livraison-fin-de-cycle.md` ; elle prolonge la question de sortie de la
