@@ -48,6 +48,10 @@ un monde qui a changé.
 Une page : le Pareto avec son trait, les trous de mémoire, le réglage du centre de
 gravité, les changements d'équipe proposés. Puis :
 **« Qu'avons-nous décidé, qui fait quoi, d'ici quand ? »**
+Tu ne poses pas cette question seule : tu y réponds dessous par la liste proposée
+(skill `methode`, « Les boucles et les rituels ») — **Décidé** (décision, par qui), puis
+**Qui fait quoi, d'ici quand** (action, un responsable, une échéance) — que Pascal
+retient, corrige ou complète. Ce qui manque s'écrit « à trancher par Pascal ».
 
 Puis la question de la livraison, à la distance de la grande boucle (règle propre au
 plugin, hors livre : brief `docs/livre/brief-livraison-fin-de-cycle.md` ; elle vaut pour

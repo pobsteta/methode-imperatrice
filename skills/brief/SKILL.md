@@ -62,6 +62,12 @@ Tu es l'orchestrateur. Objectif : que Pascal valide un brief et une spec qui dis
 
 Clore par une question, pas par un résumé :
 **« Valides-tu le brief et la spec ? Qu'avons-nous décidé, qui fait quoi, d'ici quand ? »**
+Sous la question, tu donnes ta réponse proposée (skill `methode`, « Les boucles et les
+rituels ») : **Décidé** (les arbitrages du brief et les ADR tranchées, avec qui les a
+rendus ; celles qui restent ouvertes : « à trancher par Pascal »), puis **Qui fait
+quoi, d'ici quand** (par exemple : l'`acquereur` et ses référentiels, la première
+`/mission`), avec un responsable et une échéance par ligne. Pascal la retient, la
+corrige ou la complète.
 Rien ne passe à `/mission` sans le « oui » de Pascal, ou ta décision inscrite au journal
 si la porte n° 1 t'est déléguée (tu poses alors la question pour l'information de Pascal,
 sans attendre sa réponse).
