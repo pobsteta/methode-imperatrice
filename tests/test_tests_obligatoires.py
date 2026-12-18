@@ -87,6 +87,21 @@ def rejouer(commande, changements, actif=False, journal=True, env_en_plus=None, 
         return r.returncode, r.stderr, lire(depot, f"pilotage/{J}")
 
 
+def rejouer_sonde(depot, commande, env_en_plus):
+    """Lance le hook avec une commande qui écrit sonde.txt (nice, nombre de cœurs)."""
+    git("init", "-q", "-b", "mission/x", cwd=depot)
+    ecrire(depot, "src/a.py", "a = 1\n")
+    ecrire(depot, ".claude/test-command", commande + "\n")
+    git("add", "-A", cwd=depot)
+    git("commit", "-q", "-m", "0", cwd=depot)
+    ecrire(depot, "src/a.py", "a = 2\n")
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=depot, **env_en_plus)
+    entree = {"hook_event_name": "Stop", "cwd": depot, "stop_hook_active": False}
+    r = subprocess.run([sys.executable, HOOK], input=json.dumps(entree),
+                       capture_output=True, text=True, env=env, timeout=60)
+    return lire(depot, "sonde.txt"), r.stderr
+
+
 def main():
     code = {"src/a.py": "a = 2\n"}
     cas = [
@@ -141,6 +156,39 @@ def main():
         juste = obtenu == attendu and controle(err, j)
         print(("ok   " if juste else "ÉCHEC"), attendu, obtenu, nom)
         echecs += not juste
+
+    # Mission 280 : les tests tournent en priorité basse, sur une partie des cœurs.
+    # La commande de test écrit son nice et son affinité ; une sous-commande (descendance)
+    # les écrit aussi.
+    sonde = ("python3 -c \"import os; open('sonde.txt','w').write("
+             "'%d %d' % (os.nice(0), len(os.sched_getaffinity(0))))\"")
+    sonde_fils = f"sh -c \"{sonde.replace(chr(34), chr(92) + chr(34))}\""
+    if hasattr(os, "sched_getaffinity"):
+        n = len(os.sched_getaffinity(0))
+        quart = max(1, n // 4)  # le quart des processeurs logiques
+        base = os.nice(0)  # la suite peut elle-même tourner en nice : le nice plafonne à 19
+        def n_(plus):
+            return min(19, base + plus)
+        sondes = [
+            # (nom, commande, environnement, (nice, cœurs) attendus)
+            ("priorité par défaut : nice +15, quart des processeurs", sonde, {}, (n_(15), quart)),
+            ("descendance : le nice et l'affinité sont hérités", sonde_fils, {}, (n_(15), quart)),
+            ("IMPERATRICE_NICE=0 : comme avant", sonde, {"IMPERATRICE_NICE": "0"}, (base, quart)),
+            ("IMPERATRICE_NICE=2", sonde, {"IMPERATRICE_NICE": "2"}, (n_(2), quart)),
+            ("IMPERATRICE_COEURS=0 : sans limite", sonde, {"IMPERATRICE_COEURS": "0"}, (n_(15), n)),
+            ("IMPERATRICE_COEURS=1", sonde, {"IMPERATRICE_COEURS": "1"}, (n_(15), 1)),
+            ("IMPERATRICE_NICE invalide : avertissement, défaut",
+             sonde, {"IMPERATRICE_NICE": "abc"}, (n_(15), quart)),
+            ("IMPERATRICE_COEURS invalide : avertissement, défaut",
+             sonde, {"IMPERATRICE_COEURS": "-3"}, (n_(15), quart)),
+        ]
+        for nom, commande, env, attendu in sondes:
+            with tempfile.TemporaryDirectory() as depot:
+                obtenu, err = rejouer_sonde(depot, commande, env)
+            invalide = "invalide" in nom
+            juste = obtenu == "%d %d" % attendu and (("invalide" in err) == invalide)
+            print(("ok   " if juste else "ÉCHEC"), attendu, obtenu, nom)
+            echecs += not juste
 
     with open(HOOK, encoding="utf-8") as f:
         source = f.read()
