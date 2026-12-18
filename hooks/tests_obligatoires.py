@@ -30,7 +30,7 @@ BUDGET = 630
 JOURNAL = os.path.join("pilotage", "journal.md")
 # Priorité basse par défaut (mission 280) : une fin de session ne doit pas faire chauffer
 # la machine. IMPERATRICE_NICE (0 à 19, 0 = comme avant) et IMPERATRICE_COEURS (un nombre,
-# 0 = sans limite ; défaut : la moitié des cœurs disponibles). Un réglage invalide donne un
+# 0 = sans limite ; défaut : le quart des processeurs logiques disponibles). Un réglage invalide donne un
 # avertissement et la valeur par défaut, jamais un blocage de l'agent.
 NICE_DEFAUT = 15
 
@@ -58,7 +58,7 @@ def reglage_coeurs():
         dispo = sorted(os.sched_getaffinity(0))
     except Exception:
         return None
-    defaut = max(1, len(dispo) // 2)
+    defaut = max(1, len(dispo) // 4)
     nombre = defaut
     brut = os.environ.get("IMPERATRICE_COEURS")
     if brut is not None and brut.strip() != "":

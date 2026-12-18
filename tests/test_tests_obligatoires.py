@@ -165,22 +165,22 @@ def main():
     sonde_fils = f"sh -c \"{sonde.replace(chr(34), chr(92) + chr(34))}\""
     if hasattr(os, "sched_getaffinity"):
         n = len(os.sched_getaffinity(0))
-        moitie = max(1, n // 2)
+        quart = max(1, n // 4)  # le quart des processeurs logiques
         base = os.nice(0)  # la suite peut elle-même tourner en nice : le nice plafonne à 19
         def n_(plus):
             return min(19, base + plus)
         sondes = [
             # (nom, commande, environnement, (nice, cœurs) attendus)
-            ("priorité par défaut : nice +15, moitié des cœurs", sonde, {}, (n_(15), moitie)),
-            ("descendance : le nice et l'affinité sont hérités", sonde_fils, {}, (n_(15), moitie)),
-            ("IMPERATRICE_NICE=0 : comme avant", sonde, {"IMPERATRICE_NICE": "0"}, (base, moitie)),
-            ("IMPERATRICE_NICE=2", sonde, {"IMPERATRICE_NICE": "2"}, (n_(2), moitie)),
+            ("priorité par défaut : nice +15, quart des processeurs", sonde, {}, (n_(15), quart)),
+            ("descendance : le nice et l'affinité sont hérités", sonde_fils, {}, (n_(15), quart)),
+            ("IMPERATRICE_NICE=0 : comme avant", sonde, {"IMPERATRICE_NICE": "0"}, (base, quart)),
+            ("IMPERATRICE_NICE=2", sonde, {"IMPERATRICE_NICE": "2"}, (n_(2), quart)),
             ("IMPERATRICE_COEURS=0 : sans limite", sonde, {"IMPERATRICE_COEURS": "0"}, (n_(15), n)),
             ("IMPERATRICE_COEURS=1", sonde, {"IMPERATRICE_COEURS": "1"}, (n_(15), 1)),
             ("IMPERATRICE_NICE invalide : avertissement, défaut",
-             sonde, {"IMPERATRICE_NICE": "abc"}, (n_(15), moitie)),
+             sonde, {"IMPERATRICE_NICE": "abc"}, (n_(15), quart)),
             ("IMPERATRICE_COEURS invalide : avertissement, défaut",
-             sonde, {"IMPERATRICE_COEURS": "-3"}, (n_(15), moitie)),
+             sonde, {"IMPERATRICE_COEURS": "-3"}, (n_(15), quart)),
         ]
         for nom, commande, env, attendu in sondes:
             with tempfile.TemporaryDirectory() as depot:
