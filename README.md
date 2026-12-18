@@ -187,6 +187,18 @@ délégation, rien ne change : l'IA propose, Pascal tranche.
   le mieux, pas vers le plus » ; l'`analyste` connaît les huit M d'Ishikawa ;
   l'`acquereur`, le piège de la donnée sans question.
 
+**Note de la 1.2.1 — le hook de tests passe en priorité basse** (mission 280). La commande
+de `.claude/test-command` est lancée en `nice 15` et sur la moitié des cœurs disponibles
+(`sched_setaffinity`, Linux), pour qu'une fin de session ne fasse plus chauffer la machine ;
+le nice et l'affinité sont hérités par toute la descendance de la commande. Deux variables
+d'environnement les règlent :
+
+- `IMPERATRICE_NICE` : 0 à 19, défaut 15 ; `0` = comme avant ;
+- `IMPERATRICE_COEURS` : nombre de cœurs, défaut la moitié (au moins 1) ; `0` = sans limite.
+
+Sans `sched_setaffinity` (macOS), aucun cœur n'est limité. Une valeur invalide donne un
+avertissement et la valeur par défaut, jamais un blocage de l'agent.
+
 **Note de la 0.2.0 — le hook de tests ne fixe plus `ANDROID_HOME`** (ADR 0001). Jusqu'en
 0.1.0, il le fixait à `~/Android/Sdk` (ou `~/Library/Android/sdk`) quand la variable et
 `local.properties` manquaient. Un projet Android l'écrit désormais lui-même :

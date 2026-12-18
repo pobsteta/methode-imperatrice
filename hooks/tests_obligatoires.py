@@ -28,6 +28,68 @@ import time
 # budget, jamais le porter au-delà de BUDGET.
 BUDGET = 630
 JOURNAL = os.path.join("pilotage", "journal.md")
+# Priorité basse par défaut (mission 280) : une fin de session ne doit pas faire chauffer
+# la machine. IMPERATRICE_NICE (0 à 19, 0 = comme avant) et IMPERATRICE_COEURS (un nombre,
+# 0 = sans limite ; défaut : la moitié des cœurs disponibles). Un réglage invalide donne un
+# avertissement et la valeur par défaut, jamais un blocage de l'agent.
+NICE_DEFAUT = 15
+
+
+def reglage_nice():
+    brut = os.environ.get("IMPERATRICE_NICE")
+    if brut is None or brut.strip() == "":
+        return NICE_DEFAUT
+    try:
+        valeur = int(brut)
+        if 0 <= valeur <= 19:
+            return valeur
+    except ValueError:
+        pass
+    print(f"IMPERATRICE_NICE={brut!r} invalide (entier de 0 à 19) : {NICE_DEFAUT} utilisé.",
+          file=sys.stderr)
+    return NICE_DEFAUT
+
+
+def reglage_coeurs():
+    """Liste des cœurs autorisés aux tests, ou None pour ne rien limiter."""
+    if not hasattr(os, "sched_getaffinity") or not hasattr(os, "sched_setaffinity"):
+        return None  # macOS : pas d'affinité, on ne limite rien et on n'échoue pas
+    try:
+        dispo = sorted(os.sched_getaffinity(0))
+    except Exception:
+        return None
+    defaut = max(1, len(dispo) // 2)
+    nombre = defaut
+    brut = os.environ.get("IMPERATRICE_COEURS")
+    if brut is not None and brut.strip() != "":
+        try:
+            nombre = int(brut)
+            if nombre < 0:
+                raise ValueError
+        except ValueError:
+            print(f"IMPERATRICE_COEURS={brut!r} invalide (entier, 0 = sans limite) : "
+                  f"{defaut} cœur(s) utilisé(s).", file=sys.stderr)
+            nombre = defaut
+    if nombre == 0 or nombre >= len(dispo):
+        return None
+    return dispo[:nombre]
+
+
+def preparer_priorite(nice, coeurs):
+    """Fonction exécutée dans le processus des tests, avant la commande : sa descendance
+    en hérite. Le hook lui-même n'est pas touché. Une erreur ne bloque jamais."""
+    def appliquer():
+        try:
+            if nice:
+                os.nice(nice)
+        except Exception:
+            pass
+        try:
+            if coeurs:
+                os.sched_setaffinity(0, coeurs)
+        except Exception:
+            pass
+    return appliquer
 
 
 def inscrire_au_journal(racine, commande, motif):
@@ -121,9 +183,12 @@ def main():
         sys.exit(2)
 
     restant = max(1, budget - attente)
+    priorite = None
+    if os.name == "posix":
+        priorite = preparer_priorite(reglage_nice(), reglage_coeurs())
     try:
         resultat = subprocess.run(
-            commande, shell=True, cwd=cwd,
+            commande, shell=True, cwd=cwd, preexec_fn=priorite,
             capture_output=True, text=True, timeout=restant,
         )
     except subprocess.TimeoutExpired:
