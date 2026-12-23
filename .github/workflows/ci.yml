@@ -42,6 +42,9 @@ jobs:
       - name: Alignement du plugin sur le livre imprimé
         run: python3 tests/test_alignement_livre.py
 
+      - name: Tests de l'assemblage du site
+        run: python3 tests/test_site.py
+
       - name: Validation du plugin et de la marketplace
         # Version de Claude Code épinglée (publiée le 2026-10-05).
         run: |
