@@ -1,0 +1,32 @@
+pandoc: 3.1.11
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  adr-0001-hook-tests-generique: adr-0001-hook-tests-generique.html
+  agent-acquereur: agent-acquereur.html
+  agent-afficheur: agent-afficheur.html
+  agent-analyste: agent-analyste.html
+  agent-archiviste: agent-archiviste.html
+  agent-contradicteur: agent-contradicteur.html
+  agent-dev: agent-dev.html
+  agent-relecteur: agent-relecteur.html
+  agent-testeur: agent-testeur.html
+  bilan: bilan.html
+  boucle: boucle.html
+  brief: brief.html
+  demarrer: demarrer.html
+  gabarit-adr-france: gabarit-adr-france.html
+  gabarit-brief: gabarit-brief.html
+  gabarit-claude: gabarit-claude.html
+  gabarit-equipe: gabarit-equipe.html
+  gabarit-fiche-mission: gabarit-fiche-mission.html
+  gabarit-journal: gabarit-journal.html
+  gabarit-kanban: gabarit-kanban.html
+  garde-fous: garde-fous.html
+  liste-de-controle: liste-de-controle.html
+  methode: methode.html
+  mission: mission.html
+last_built: 2026-12-23T11:30Z
+urls:
+  reference: https://pobsteta.github.io/methode-imperatrice/reference
+  article: https://pobsteta.github.io/methode-imperatrice/articles
