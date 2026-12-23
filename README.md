@@ -8,11 +8,14 @@
 [![Commits depuis la release](https://img.shields.io/github/commits-since/pobsteta/methode-imperatrice/latest?sort=semver&label=commits%20depuis)](https://github.com/pobsteta/methode-imperatrice/commits/main)
 ![Plugin Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-D97757)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
+[![Site](https://github.com/pobsteta/methode-imperatrice/actions/workflows/pkgdown.yml/badge.svg)](https://pobsteta.github.io/methode-imperatrice/)
 
 Piloter une équipe d'agents IA selon **la méthode de l'Impératrice** de Pascal Obstétar
 (*La méthode de l'Impératrice — Emmener le bureau en forêt*, livre imprimé du 7 novembre
 2026, Boîte à outils p. 207-286) : **l'IA propose, l'homme tranche et assume.** Le plugin reprend les formules
 du livre ; `tests/test_alignement_livre.py` vérifie qu'elles y sont.
+
+La méthode se lit aussi en ligne : <https://pobsteta.github.io/methode-imperatrice/>.
 
 Ce dépôt contient la méthode, et elle seule. Chaque projet garde son produit (`docs/`) et
 la trace de son pilotage (`pilotage/`) ; la méthode, les agents, les commandes et les
@@ -218,6 +221,7 @@ cœurs, une suite proche de ce délai peut maintenant le dépasser. L'arrêt est
 | Quand | Quoi | Workflow |
 |---|---|---|
 | Chaque PR et chaque fusion | tests des garde-fous, validation du plugin et de la marketplace, contrôle de version : le plugin a-t-il changé depuis le tag de sa version ? Si oui, la CI échoue tant que la version n'est pas montée | `ci.yml` |
+| Chaque PR et chaque fusion | construction du site depuis les sources (`scripts/site.py`, sans copie du texte) ; publié sur `gh-pages` à la fusion seulement | `pkgdown.yml` |
 | Chaque fusion dans `main` | si la version n'a pas encore de tag : tag `vX.Y.Z` posé sur le commit fusionné et release GitHub, notes générées depuis les PR | `release.yml` |
 
 Les fichiers hors plugin (`README.md`, `LICENSE`, `.github/`, `scripts/`, `tests/`, et
@@ -234,6 +238,7 @@ python3 tests/test_tests_obligatoires.py
 python3 tests/test_verifier_version.py
 python3 tests/test_journal_intact.py
 python3 tests/test_alignement_livre.py
+python3 tests/test_site.py
 claude plugin validate .
 python3 scripts/verifier_version.py
 ```

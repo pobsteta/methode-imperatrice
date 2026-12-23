@@ -1,0 +1,9 @@
+# Réglages fixes du site. Les menus sont ajoutés par scripts/site.py, d'après les fichiers
+# présents dans le dépôt : un skill, un agent ou un ADR ajouté y entre tout seul.
+# Ce fichier vit dans scripts/ (hors plugin : le changer ne monte pas la version).
+url: https://pobsteta.github.io/methode-imperatrice/
+lang: fr
+template:
+  bootstrap: 5
+home:
+  title: La méthode de l'Impératrice

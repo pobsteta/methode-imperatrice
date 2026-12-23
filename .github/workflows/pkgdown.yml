@@ -1,0 +1,66 @@
+name: Site
+
+# Construit le site pkgdown à chaque PR (sans publier) et le publie sur gh-pages à chaque
+# fusion dans main. Les articles sont assemblés par scripts/site.py depuis les sources.
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Assembler les sources du site
+        run: python3 scripts/site.py
+
+      - uses: r-lib/actions/setup-pandoc@bd49c52ffe281809afa6f0fecbf37483c5dd0b93 # v2.11.3
+
+      - uses: r-lib/actions/setup-r@bd49c52ffe281809afa6f0fecbf37483c5dd0b93 # v2.11.3
+        with:
+          use-public-rspm: true
+
+      - name: Installer pkgdown
+        run: Rscript -e 'install.packages("pkgdown"); stopifnot(requireNamespace("pkgdown"))'
+
+      # examples = FALSE : il n'y a ni paquet R à charger ni fonction à documenter.
+      - name: Construire le site
+        run: Rscript -e 'pkgdown::build_site("_site_src", examples = FALSE, new_process = FALSE, install = FALSE)'
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site
+          path: _site_src/docs
+          if-no-files-found: error
+
+  publier:
+    needs: construire
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: pkgdown-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: site
+          path: _site
+
+      - name: Publier sur la branche gh-pages
+        uses: JamesIves/github-pages-deploy-action@6c2d9db40f9296374acc17b90404b6e8864128c8 # v4.7.3
+        with:
+          branch: gh-pages
+          folder: _site
