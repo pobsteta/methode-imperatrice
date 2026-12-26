@@ -7,16 +7,20 @@ Crée un dépôt temporaire par cas, avec une commande de tests factice dans
 .claude/test-command, et vérifie que le hook bloque l'arrêt (2) ou le laisse passer (0) ;
 au second arrêt (stop_hook_active) avec des tests rouges, qu'il l'inscrit au journal ;
 et qu'il ne fixe aucune variable propre à un domaine (ANDROID_HOME, ADR 0001) ;
-et que l'attente du verrou des tests reste dans le délai du hook (mission 012).
+et que l'attente du verrou des tests reste dans le délai du hook (mission 012) ;
+et qu'aucun processus des tests (petit-enfant compris) ne survit au hook : au délai, à
+l'interruption du hook, ou quand le shell des tests finit en laissant un fond (mission 354).
 """
 import fcntl
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks", "tests_obligatoires.py")
 J = "journal" + ".md"  # le hook de la session lit aussi ce fichier : pas de chemin en clair
@@ -100,6 +104,71 @@ def rejouer_sonde(depot, commande, env_en_plus):
     r = subprocess.run([sys.executable, HOOK], input=json.dumps(entree),
                        capture_output=True, text=True, env=env, timeout=60)
     return lire(depot, "sonde.txt"), r.stderr
+
+
+def vivant(pid):
+    """Vrai si le processus existe et n'est pas un zombie."""
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8") as f:
+            return f.read().rsplit(")", 1)[1].split()[0] != "Z"
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return False
+
+
+def lire_pid(depot, delai=10):
+    fin = time.monotonic() + delai
+    while time.monotonic() < fin:
+        brut = lire(depot, "petit-enfant.pid")
+        if brut and brut.strip().isdigit():
+            return int(brut)
+        time.sleep(0.05)
+    return None
+
+
+def survivant(pid, attente=3):
+    """Le processus est-il encore là après `attente` s ? (laisse le temps au noyau)"""
+    fin = time.monotonic() + attente
+    while time.monotonic() < fin:
+        if not vivant(pid):
+            return False
+        time.sleep(0.1)
+    return vivant(pid)
+
+
+def rejouer_orphelin(commande, mode):
+    """Lance le hook avec une commande qui laisse un petit-enfant `sleep` et note son pid.
+    mode : « delai » (budget de 2 s dépassé), « interrompu » (SIGTERM au hook en cours),
+    « fond » (le shell finit seul en laissant le fond). Renvoie (code, pid, survivant)."""
+    with tempfile.TemporaryDirectory() as depot:
+        git("init", "-q", "-b", "mission/x", cwd=depot)
+        ecrire(depot, "src/a.py", "a = 1\n")
+        ecrire(depot, ".claude/test-command", commande + "\n")
+        git("add", "-A", cwd=depot)
+        git("commit", "-q", "-m", "0", cwd=depot)
+        ecrire(depot, "src/a.py", "a = 2\n")
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=depot, IMPERATRICE_BUDGET_TESTS="2")
+        entree = {"hook_event_name": "Stop", "cwd": depot, "stop_hook_active": False}
+        hook = subprocess.Popen([sys.executable, HOOK], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        hook.stdin.write(json.dumps(entree))
+        hook.stdin.close()
+        pid = lire_pid(depot)
+        try:
+            if mode == "interrompu" and pid:
+                hook.send_signal(signal.SIGTERM)
+            hook.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            hook.kill()
+            hook.wait()
+        code = hook.returncode
+        hook.stdout.close()
+        hook.stderr.close()
+        reste = bool(pid) and survivant(pid)
+        if reste:
+            os.kill(pid, signal.SIGKILL)  # le test nettoie ce qu'il a lancé
+        return code, pid, reste
 
 
 def main():
@@ -189,6 +258,27 @@ def main():
             juste = obtenu == "%d %d" % attendu and (("invalide" in err) == invalide)
             print(("ok   " if juste else "ÉCHEC"), attendu, obtenu, nom)
             echecs += not juste
+
+    # Mission 354 : aucun processus des tests ne survit au hook.
+    petit_enfant = "sleep 300 & echo $! > petit-enfant.pid; "
+    orphelins = [
+        # (nom, commande, mode, code attendu)
+        ("délai dépassé : le petit-enfant sleep est tué avec le groupe",
+         petit_enfant + "wait", "delai", 2),
+        ("délai dépassé, petit-enfant qui ignore SIGTERM : tué par SIGKILL",
+         "sh -c 'trap \"\" TERM; sleep 300 & echo $! > petit-enfant.pid; wait' & wait",
+         "delai", 2),
+        ("hook interrompu (SIGTERM) : le petit-enfant est tué", petit_enfant + "wait",
+         "interrompu", 143),
+        ("le shell des tests finit en laissant un fond : le fond est tué", "sleep 300 >/dev/null 2>&1 & echo $! > petit-enfant.pid; exit 0",
+         "fond", 0),
+    ]
+    for nom, commande, mode, attendu in orphelins:
+        obtenu, pid, reste = rejouer_orphelin(commande, mode)
+        juste = obtenu == attendu and pid is not None and not reste
+        print(("ok   " if juste else "ÉCHEC"), attendu, obtenu, nom,
+              "(survivant)" if reste else "")
+        echecs += not juste
 
     with open(HOOK, encoding="utf-8") as f:
         source = f.read()

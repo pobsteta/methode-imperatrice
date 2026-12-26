@@ -38,5 +38,10 @@ On te donne une branche ou une PR et sa fiche de mission. Tu dis si elle est pr�
 ## Rendu
 - Verdict : **prêt pour Pascal** / **à reprendre** (avec les points, classés).
 - Ce que Pascal doit regarder en priorité, en trois lignes au plus.
+- **Liste de contrôle** : l'orchestrateur te la joint à la consigne (tu ne vas pas
+  la chercher). Passe-la avant de dire « prêt » (sources et preuves, état git de la
+  source, décomptes complets, termes exacts) ; dis dans le rendu « liste de contrôle
+  passée » ou les points non cochés. Tout fait que tu rends porte sa preuve, sinon il
+  est dit « non vérifié ».
 - **Question de contrôle**, en une phrase : *ce travail tient-il sa mission, et le saura-t-on sur le terrain ?*
 - **Une ligne de journal** proposée à l'orchestrateur.

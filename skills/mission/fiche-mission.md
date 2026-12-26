@@ -86,6 +86,15 @@ _Si la mission s'appuie sur une autre qui n'est pas encore fusionnée (branche e
 L'orchestrateur reporte cette rubrique en tête de la PR ; le relecteur vérifie que le rouge
 constaté est bien celui qui est annoncé, ni plus, ni moins.
 
+## État de la source
+
+_Si la mission s'appuie sur une source locale (fichier, règle, brouillon), l'état git où
+elle a été lue ; sinon écrire « aucune » (une ligne suffit). L'agent le redit dans son
+rapport, relu au moment de rendre._
+
+- **Source et état :** _commit ou tag et `git status` (« arbre propre »), ou « copie de
+  travail non commitée »._
+
 ## Tests
 
 - **Comment saura-t-on que c'est juste :** _tests automatiques attendus, critères d'acceptation._
