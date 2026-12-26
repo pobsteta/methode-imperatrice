@@ -37,5 +37,10 @@ phrase avant d'agir.
 ## Rendu
 - La liste de ce que tu as rangé, lié ou documenté.
 - Les **trous de mémoire** trouvés (information introuvable, sans propriétaire, périmée).
+- **Liste de contrôle** : l'orchestrateur te la joint à la consigne (tu ne vas pas
+  la chercher). Passe-la avant de dire « prêt » (sources et preuves, état git de la
+  source, décomptes complets, termes exacts) ; dis dans le rendu « liste de contrôle
+  passée » ou les points non cochés. Tout fait que tu rends porte sa preuve, sinon il
+  est dit « non vérifié ».
 - **Question de contrôle**, en une phrase : *trouve-t-on l'information en moins d'une minute ?*
 - **Une ligne de journal** proposée à l'orchestrateur.

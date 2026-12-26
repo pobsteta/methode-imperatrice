@@ -11,12 +11,18 @@ la boucle sans fin, mais si les tests sont encore rouges, on l'inscrit au journa
 Si un autre lancement des tests tient le verrou au-delà du budget, le hook le traite
 comme des tests trop longs : arrêt bloqué en le disant, ou inscrit au journal au second.
 Tant que la stack n'est pas choisie (pas de .claude/test-command), le hook ne fait rien.
+Les tests tournent dans leur propre session (groupe de processus) : au délai, et si le hook
+est lui-même interrompu (SIGTERM, SIGINT, SIGHUP), tout le groupe reçoit SIGTERM puis SIGKILL,
+petits-enfants compris (mission 354) ; aucune suite ne survit au hook.
+L'arbre testé est celui de `cwd` de la session (CLAUDE_PROJECT_DIR ne sert qu'à lire
+.claude/test-command) : depuis un worktree de run, ce sont ses fichiers modifiés qui comptent.
 Le hook ne connaît aucun domaine : l'environnement propre au projet (ANDROID_HOME par
 exemple) s'écrit dans sa commande de tests ou dans ses réglages locaux (ADR 0001).
 """
 import datetime
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -90,6 +96,57 @@ def preparer_priorite(nice, coeurs):
         except Exception:
             pass
     return appliquer
+
+
+DELAI_SIGKILL = 5  # secondes entre SIGTERM et SIGKILL
+
+
+def tuer_groupe(proc):
+    """SIGTERM au groupe de processus des tests, puis SIGKILL s'il en reste. Ne lève jamais."""
+    pgid = proc.pid  # start_new_session : le chef du groupe est le shell lancé
+    try:
+        os.killpg(pgid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError):
+        return
+    fin = time.monotonic() + DELAI_SIGKILL
+    while time.monotonic() < fin:
+        try:
+            proc.wait(timeout=0.1)  # récolte le chef, qui sinon resterait zombie
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.killpg(pgid, 0)
+        except ProcessLookupError:
+            return
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def lancer_tests(commande, cwd, priorite, delai):
+    """Lance la commande dans sa propre session. Renvoie (code, sortie) ; lève
+    subprocess.TimeoutExpired au délai. Dans tous les cas, plus aucun processus du groupe
+    ne reste à la sortie."""
+    proc = subprocess.Popen(
+        commande, shell=True, cwd=cwd, preexec_fn=priorite, start_new_session=True,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    precedents = {}
+
+    def abandon(signum, _cadre):
+        tuer_groupe(proc)
+        sys.exit(128 + signum)
+
+    try:
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            precedents[sig] = signal.signal(sig, abandon)
+        sortie, erreur = proc.communicate(timeout=delai)
+        return proc.returncode, (sortie or "") + "\n" + (erreur or "")
+    finally:
+        tuer_groupe(proc)  # un petit-enfant resté après la fin du shell est tué aussi
+        for sig, ancien in precedents.items():
+            signal.signal(sig, ancien)
 
 
 def inscrire_au_journal(racine, commande, motif):
@@ -187,10 +244,7 @@ def main():
     if os.name == "posix":
         priorite = preparer_priorite(reglage_nice(), reglage_coeurs())
     try:
-        resultat = subprocess.run(
-            commande, shell=True, cwd=cwd, preexec_fn=priorite,
-            capture_output=True, text=True, timeout=restant,
-        )
+        code, sortie = lancer_tests(commande, cwd, priorite, restant)
     except subprocess.TimeoutExpired:
         motif = f"délai de {restant} s dépassé"
         if attente:
@@ -202,11 +256,11 @@ def main():
               "Dis-le à l'orchestrateur, ne déclare pas la mission terminée.", file=sys.stderr)
         sys.exit(2)
 
-    if resultat.returncode != 0:
+    if code != 0:
         if second_arret:
-            inscrire_au_journal(racine, commande, f"tests rouges, code {resultat.returncode}")
+            inscrire_au_journal(racine, commande, f"tests rouges, code {code}")
             sys.exit(0)
-        sortie = (resultat.stdout + "\n" + resultat.stderr)[-3000:]
+        sortie = sortie[-3000:]
         print(
             "Mission non terminée : les tests échouent (« un code qui a l'air juste "
             "n'est pas un code vérifié »). Corrige ou dis ce qui bloque.\n\n" + sortie,

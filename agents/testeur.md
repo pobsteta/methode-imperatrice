@@ -31,8 +31,10 @@ mission est réussie. Redis la mission en une phrase avant d'agir.
 ## Rendu
 - Les tests, qui **échouent** tant que la mission n'est pas réalisée (montre-le).
 - **Liste de contrôle** : l'orchestrateur te la joint à la consigne (tu ne vas pas
-  la chercher). Passe-la avant de dire « prêt » (sources et emplacements, décomptes
-  complets, termes exacts) ; dis dans le rendu les points non cochés.
+  la chercher). Passe-la avant de dire « prêt » (sources et preuves, état git de la
+  source, décomptes complets, termes exacts) ; dis dans le rendu « liste de contrôle
+  passée » ou les points non cochés. Tout fait rendu porte sa preuve, sinon il est dit
+  « non vérifié ».
 - La liste des cas couverts, et des cas que tu n'as pas pu couvrir (et pourquoi).
 - **Question de contrôle**, en une phrase : *comment saura-t-on que c'est juste ?*
 - **Une ligne de journal** proposée à l'orchestrateur.

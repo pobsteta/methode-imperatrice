@@ -37,8 +37,10 @@ compare. Concordance : avancer. Écart : vérifier la mesure, puis chercher la c
 - Le ou les fichiers de référentiel (CSV ou YAML, format ouvert), avec en tête : source,
   date de consultation, propriétaire (Pascal), écarts relevés entre sources.
 - **Liste de contrôle** : l'orchestrateur te la joint à la consigne (tu ne vas pas
-  la chercher). Passe-la avant de dire « prêt » (sources et emplacements, décomptes
-  complets, termes exacts) ; dis dans le rendu les points non cochés.
+  la chercher). Passe-la avant de dire « prêt » (sources et preuves, état git de la
+  source, décomptes complets, termes exacts) ; dis dans le rendu « liste de contrôle
+  passée » ou les points non cochés. Tout fait rendu porte sa preuve, sinon il est dit
+  « non vérifié ».
 - **Trois points au sol** : les trois cas où la décision est la plus sensible ou les
   sources divergent, que Pascal pourra vérifier sur le terrain.
 - **Question de contrôle**, en une phrase : *quelle décision cette donnée va-t-elle éclairer ?*

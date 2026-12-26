@@ -14,7 +14,8 @@ s'oriente ; une boucle précipitée saute directement à l'action.
 ## Étapes
 
 1. **Observer** : lire `pilotage/kanban.md`, les PR ouvertes, les dernières lignes de
-   `pilotage/journal.md`. Combien de PR attendent Pascal ? Si le plafond humain est atteint,
+   `pilotage/journal.md`, et **la boîte de briefs du projet** : chaque brief en attente
+   est traité ou daté au journal (ajout seul). Combien de PR attendent Pascal ? Si le plafond humain est atteint,
    **ne lance rien** : dis-le, et propose de relire plutôt que de produire.
    Pose la question du carnet des écarts (fiche n° 3) :
    *qu'avons-nous vu que nous n'attendions pas ?* Et l'avons-nous vérifié ? Dans les
@@ -37,14 +38,14 @@ s'oriente ; une boucle précipitée saute directement à l'action.
    Agent, **`isolation: "worktree"`** pour les agents qui écrivent du code, et pour seule
    consigne : *« Ta mission est dans pilotage/missions/NNN-titre.md. Redis-la en une phrase,
    puis réalise-la selon ta définition. »* Lancer en parallèle les missions
-   indépendantes. Pour l'`acquereur` et le `testeur`, joindre à la consigne le contenu de
+   indépendantes. Pour **chaque agent**, joindre à la consigne le contenu de
    `liste-de-controle.md` (skill `methode`) : les agents ne peuvent pas l'ouvrir
    eux-mêmes. Missions en « prendre » (« tenir » dans une fiche ancienne) : l'agent rend
    un plan, que tu soumets à Pascal avant toute exécution (ou que tu valides toi-même,
    par délégation).
 5. **Contrôler** : pour chaque mission rendue, lancer le `relecteur`. « À reprendre » :
    renvoyer à l'agent (nouveau contexte, fiche complétée des remarques, liste de
-   contrôle de nouveau jointe pour l'`acquereur` et le `testeur`), et inscrire au
+   contrôle de nouveau jointe), et inscrire au
    journal le numéro de l'aller-retour (« aller-retour 2/3 ») : un aller-retour est un
    renvoi à l'agent.
    **Critère d'arrêt de la relecture** : celui de la fiche, N allers-retours, 3 par
