@@ -283,9 +283,12 @@ sommes-nous prêts à payer pour cela ?*
   n° 5) ; **une seule source** pour une référence (loi, référentiel,
   procédure).
 - **Liste de contrôle avant « prêt »** : `liste-de-controle.md` (dans ce
-  skill), pour l’`acquereur` et le `testeur`, que l’orchestrateur joint
-  à leur consigne (sources et emplacements, décomptes complets, termes
-  exacts).
+  skill), pour tous les agents qui rendent un document et pour
+  l’orchestrateur lui-même, que l’orchestrateur joint à la consigne de
+  chaque agent (sources et preuves, état git de la source, décomptes
+  complets, termes exacts, contrôle terrain dans l’unité de l’écran,
+  boîte de briefs relevée) ; tout fait soumis à Pascal porte sa preuve,
+  sinon il est dit « non vérifié ».
 - **Ne jamais inventer un code** quand une convention existe : chaque
   référentiel (nomenclature, états, causes, protocoles, seuils) est tiré
   d’une convention publiée et sourcée. Les référentiels propres au

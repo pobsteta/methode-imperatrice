@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">imperatrice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,7 +124,7 @@
 </tr>
 <tr class="even">
 <td><strong>La méthode</strong></td>
-<td>skill <code>imperatrice:methode</code> : les six A, la règle de staffing, les trois temps de la main (prendre, donner, rendre) et son degré, le harnais en huit points (dont le journal et « ma réponse d’abord »), le crible FRANCE, plier ou tenir, la liste de contrôle d’auto-relecture avant « prêt » (<code>liste-de-controle.md</code>, pour l’acquéreur et le testeur)</td>
+<td>skill <code>imperatrice:methode</code> : les six A, la règle de staffing, les trois temps de la main (prendre, donner, rendre) et son degré, le harnais en huit points (dont le journal et « ma réponse d’abord »), le crible FRANCE, plier ou tenir, la liste de contrôle d’auto-relecture avant « prêt » (<code>liste-de-controle.md</code>, pour tous les agents et l’orchestrateur : sources et preuves, état git, unité de l’écran, boîte de briefs)</td>
 </tr>
 <tr class="odd">
 <td><strong>Agents</strong></td>
@@ -258,6 +258,7 @@
 <li>
 <strong><code>/bilan</code></strong> pose la question de contrôle exacte de la fiche n° 15 et la règle « vers le mieux, pas vers le plus » ; l’<code>analyste</code> connaît les huit M d’Ishikawa ; l’<code>acquereur</code>, le piège de la donnée sans question.</li>
 </ul>
+<p><strong>Note de la 1.3.0 — plus de suite de tests orpheline, liste de contrôle pour tous</strong> (mission 354). Le hook de tests lance la commande dans sa propre session : au délai de 630 s, et si le hook est lui-même interrompu, tout le groupe de processus reçoit <code>SIGTERM</code> puis, 5 s après, <code>SIGKILL</code> (le shell, <code>Rscript</code>, <code>R</code> et leurs sous-processus), au lieu du seul shell. Un shell de tests qui finit en laissant un processus de fond le voit aussi tué. Le hook teste l’arbre de <code>cwd</code> de la session (<code>CLAUDE_PROJECT_DIR</code> ne sert qu’à lire <code>.claude/test-command</code>) : depuis un worktree de run, ses fichiers modifiés comptent. Non repris, à trancher par Pascal : garder un témoin tant qu’un lancement précédent vit, ne pas relancer sur le même commit, une commande de tests « rapide » distincte pour le hook. La liste de contrôle « avant de dire prêt » vaut pour tous les agents qui rendent un document et pour l’orchestrateur ; elle gagne l’état git de la source, le contrôle terrain dans l’unité de l’écran et la boîte de briefs relevée ; la fiche de mission a une rubrique « État de la source ».</p>
 <p><strong>Note de la 1.2.1 — le hook de tests passe en priorité basse</strong> (mission 280). La commande de <code>.claude/test-command</code> est lancée en <code>nice 15</code> et sur le quart des processeurs logiques disponibles (<code>sched_setaffinity</code>, Linux ; 2 sur une machine à 8 processeurs logiques), pour qu’une fin de session ne fasse plus chauffer la machine ; le nice et l’affinité sont hérités par toute la descendance de la commande. Deux variables d’environnement les règlent :</p>
 <ul>
 <li>

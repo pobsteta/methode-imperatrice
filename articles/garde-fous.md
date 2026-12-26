@@ -60,6 +60,11 @@ la boucle sans fin, mais si les tests sont encore rouges, on l'inscrit au journa
 Si un autre lancement des tests tient le verrou au-delà du budget, le hook le traite
 comme des tests trop longs : arrêt bloqué en le disant, ou inscrit au journal au second.
 Tant que la stack n'est pas choisie (pas de .claude/test-command), le hook ne fait rien.
+Les tests tournent dans leur propre session (groupe de processus) : au délai, et si le hook
+est lui-même interrompu (SIGTERM, SIGINT, SIGHUP), tout le groupe reçoit SIGTERM puis SIGKILL,
+petits-enfants compris (mission 354) ; aucune suite ne survit au hook.
+L'arbre testé est celui de `cwd` de la session (CLAUDE_PROJECT_DIR ne sert qu'à lire
+.claude/test-command) : depuis un worktree de run, ce sont ses fichiers modifiés qui comptent.
 Le hook ne connaît aucun domaine : l'environnement propre au projet (ANDROID_HOME par
 exemple) s'écrit dans sa commande de tests ou dans ses réglages locaux (ADR 0001).
 ```

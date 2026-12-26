@@ -48,6 +48,12 @@ nomme celles du domaine).
 - **Les 3 à 7 critiques qui comptent le plus**, classées, chacune avec :
   le constat, la source, ce que tu proposes.
 - **Ce que tu n’as pas pu vérifier.**
+- **Liste de contrôle** : l’orchestrateur te la joint à la consigne (tu
+  ne vas pas la chercher). Passe-la avant de dire « prêt » (sources et
+  preuves, état git de la source, décomptes complets, termes exacts) ;
+  dis dans le rendu « liste de contrôle passée » ou les points non
+  cochés. Tout fait que tu rends porte sa preuve, sinon il est dit « non
+  vérifié ».
 - **Question de contrôle**, en une phrase : *quel problème résout-on, et
   pour qui ?*
 - **Une ligne de journal** proposée à l’orchestrateur (format de

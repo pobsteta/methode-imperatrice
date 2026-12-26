@@ -30,13 +30,13 @@ sans copie.
 
 ## Ce que le plugin apporte
 
-| Élément                         | Contenu                                                                                                                                                                                                                                                                                                                                                  |
-|---------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Commandes**                   | `/imperatrice:demarrer` (installer la méthode dans un projet), `/imperatrice:brief` (Abstraction, porte n° 1), `/imperatrice:mission` (staffing, porte n° 2), `/imperatrice:boucle` (OODA, porte n° 3), `/imperatrice:bilan` (PDCA) ; `boucle` et `bilan` se closent sur une livraison différente de la précédente                                       |
-| **La méthode**                  | skill `imperatrice:methode` : les six A, la règle de staffing, les trois temps de la main (prendre, donner, rendre) et son degré, le harnais en huit points (dont le journal et « ma réponse d’abord »), le crible FRANCE, plier ou tenir, la liste de contrôle d’auto-relecture avant « prêt » (`liste-de-controle.md`, pour l’acquéreur et le testeur) |
-| **Agents**                      | `contradicteur`, `acquereur`, `archiviste`, `analyste`, `afficheur`, `dev`, `testeur`, `relecteur`                                                                                                                                                                                                                                                       |
-| **Garde-fous** (hooks Python 3) | pas de commit ni de push sur `main`, pas de push forcé ; `pilotage/journal.md` en ajout seul (commandes filtrées, et résultat vérifié à chaque arrêt et en CI) ; pas de « terminé » sans tests verts (`.claude/test-command`, attente du verrou comprise, 630 s au plus) ; au second arrêt sans tests verts, l’agent sort mais c’est inscrit au journal  |
-| **Gabarits**                    | fiche de mission (ma réponse d’abord, valeur provisoire à mesurer avant gel, critère d’arrêt de la relecture), ADR au crible FRANCE (« prêts à payer ? »), `CLAUDE.md`, brief, équipe, kanban (cartes, cycles et livraisons), journal (lignes `écart` et `cap`)                                                                                          |
+| Élément                         | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                             |
+|---------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Commandes**                   | `/imperatrice:demarrer` (installer la méthode dans un projet), `/imperatrice:brief` (Abstraction, porte n° 1), `/imperatrice:mission` (staffing, porte n° 2), `/imperatrice:boucle` (OODA, porte n° 3), `/imperatrice:bilan` (PDCA) ; `boucle` et `bilan` se closent sur une livraison différente de la précédente                                                                                                                  |
+| **La méthode**                  | skill `imperatrice:methode` : les six A, la règle de staffing, les trois temps de la main (prendre, donner, rendre) et son degré, le harnais en huit points (dont le journal et « ma réponse d’abord »), le crible FRANCE, plier ou tenir, la liste de contrôle d’auto-relecture avant « prêt » (`liste-de-controle.md`, pour tous les agents et l’orchestrateur : sources et preuves, état git, unité de l’écran, boîte de briefs) |
+| **Agents**                      | `contradicteur`, `acquereur`, `archiviste`, `analyste`, `afficheur`, `dev`, `testeur`, `relecteur`                                                                                                                                                                                                                                                                                                                                  |
+| **Garde-fous** (hooks Python 3) | pas de commit ni de push sur `main`, pas de push forcé ; `pilotage/journal.md` en ajout seul (commandes filtrées, et résultat vérifié à chaque arrêt et en CI) ; pas de « terminé » sans tests verts (`.claude/test-command`, attente du verrou comprise, 630 s au plus) ; au second arrêt sans tests verts, l’agent sort mais c’est inscrit au journal                                                                             |
+| **Gabarits**                    | fiche de mission (ma réponse d’abord, valeur provisoire à mesurer avant gel, critère d’arrêt de la relecture), ADR au crible FRANCE (« prêts à payer ? »), `CLAUDE.md`, brief, équipe, kanban (cartes, cycles et livraisons), journal (lignes `écart` et `cap`)                                                                                                                                                                     |
 
 ## Installer dans un projet
 
@@ -220,6 +220,23 @@ brief `docs/brief-v1.0.0.md`) : le plugin suit le livre du 7 novembre
   la règle « vers le mieux, pas vers le plus » ; l’`analyste` connaît
   les huit M d’Ishikawa ; l’`acquereur`, le piège de la donnée sans
   question.
+
+**Note de la 1.3.0 — plus de suite de tests orpheline, liste de contrôle
+pour tous** (mission 354). Le hook de tests lance la commande dans sa
+propre session : au délai de 630 s, et si le hook est lui-même
+interrompu, tout le groupe de processus reçoit `SIGTERM` puis, 5 s
+après, `SIGKILL` (le shell, `Rscript`, `R` et leurs sous-processus), au
+lieu du seul shell. Un shell de tests qui finit en laissant un processus
+de fond le voit aussi tué. Le hook teste l’arbre de `cwd` de la session
+(`CLAUDE_PROJECT_DIR` ne sert qu’à lire `.claude/test-command`) : depuis
+un worktree de run, ses fichiers modifiés comptent. Non repris, à
+trancher par Pascal : garder un témoin tant qu’un lancement précédent
+vit, ne pas relancer sur le même commit, une commande de tests « rapide
+» distincte pour le hook. La liste de contrôle « avant de dire prêt »
+vaut pour tous les agents qui rendent un document et pour
+l’orchestrateur ; elle gagne l’état git de la source, le contrôle
+terrain dans l’unité de l’écran et la boîte de briefs relevée ; la fiche
+de mission a une rubrique « État de la source ».
 
 **Note de la 1.2.1 — le hook de tests passe en priorité basse** (mission
 280). La commande de `.claude/test-command` est lancée en `nice 15` et

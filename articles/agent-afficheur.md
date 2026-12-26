@@ -45,6 +45,12 @@ laquelle répondre, ne dessine pas.**
 - La PR, avec une capture ou une description de l’écran.
 - **Le test des dix secondes à faire par Pascal** : qui le fait, et ce
   qu’il doit avoir compris après dix secondes.
+- **Liste de contrôle** : l’orchestrateur te la joint à la consigne (tu
+  ne vas pas la chercher). Passe-la avant de dire « prêt » (sources et
+  preuves, état git de la source, décomptes complets, termes exacts) ;
+  dis dans le rendu « liste de contrôle passée » ou les points non
+  cochés. Tout fait que tu rends porte sa preuve, sinon il est dit « non
+  vérifié ».
 - **Question de contrôle**, en une phrase : *comprend-on la situation en
   dix secondes ?*
 - **Une ligne de journal** proposée à l’orchestrateur.

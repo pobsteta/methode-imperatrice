@@ -10,12 +10,12 @@ Source:
 [`DESCRIPTION`](https://github.com/pobsteta/methode-imperatrice/blob/main/DESCRIPTION)
 
 Obstétar P (2026). *imperatrice: La méthode de l'Impératrice*. R package
-version 1.2.1, <https://pobsteta.github.io/methode-imperatrice/>.
+version 1.3.0, <https://pobsteta.github.io/methode-imperatrice/>.
 
     @Manual{,
       title = {imperatrice: La méthode de l'Impératrice},
       author = {Pascal Obstétar},
       year = {2026},
-      note = {R package version 1.2.1},
+      note = {R package version 1.3.0},
       url = {https://pobsteta.github.io/methode-imperatrice/},
     }

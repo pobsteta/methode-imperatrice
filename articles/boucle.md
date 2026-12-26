@@ -18,13 +18,15 @@ propose `/mission`.
 ## Étapes
 
 1.  **Observer** : lire `pilotage/kanban.md`, les PR ouvertes, les
-    dernières lignes de `pilotage/journal.md`. Combien de PR attendent
-    Pascal ? Si le plafond humain est atteint, **ne lance rien** :
-    dis-le, et propose de relire plutôt que de produire. Pose la
-    question du carnet des écarts (fiche n° 3) : *qu’avons-nous vu que
-    nous n’attendions pas ?* Et l’avons-nous vérifié ? Dans les rendus
-    des agents, les tests, les retours de Pascal. Pour chaque écart,
-    propose une ligne `écart` au journal, zéro ligne est permis :
+    dernières lignes de `pilotage/journal.md`, et **la boîte de briefs
+    du projet** : chaque brief en attente est traité ou daté au journal
+    (ajout seul). Combien de PR attendent Pascal ? Si le plafond humain
+    est atteint, **ne lance rien** : dis-le, et propose de relire plutôt
+    que de produire. Pose la question du carnet des écarts (fiche n° 3)
+    : *qu’avons-nous vu que nous n’attendions pas ?* Et l’avons-nous
+    vérifié ? Dans les rendus des agents, les tests, les retours de
+    Pascal. Pour chaque écart, propose une ligne `écart` au journal,
+    zéro ligne est permis :
     `AAAA-MM-JJ · auteur · mission · écart · attendu : … · vu : … · vérifié : comment (ou « non ») · décision : garder / creuser (prochain essai, daté) / abandonner`
     On ne sanctionne pas un écart signalé. Nomme les **cartes
     immobiles** : celles du bac à sable, de « validé » et de « planifié
@@ -47,35 +49,35 @@ propose `/mission`.
     écrivent du code, et pour seule consigne : *« Ta mission est dans
     pilotage/missions/NNN-titre.md. Redis-la en une phrase, puis
     réalise-la selon ta définition. »* Lancer en parallèle les missions
-    indépendantes. Pour l’`acquereur` et le `testeur`, joindre à la
-    consigne le contenu de `liste-de-controle.md` (skill `methode`) :
-    les agents ne peuvent pas l’ouvrir eux-mêmes. Missions en « prendre
-    » (« tenir » dans une fiche ancienne) : l’agent rend un plan, que tu
-    soumets à Pascal avant toute exécution (ou que tu valides toi-même,
-    par délégation).
+    indépendantes. Pour **chaque agent**, joindre à la consigne le
+    contenu de `liste-de-controle.md` (skill `methode`) : les agents ne
+    peuvent pas l’ouvrir eux-mêmes. Missions en « prendre » (« tenir »
+    dans une fiche ancienne) : l’agent rend un plan, que tu soumets à
+    Pascal avant toute exécution (ou que tu valides toi-même, par
+    délégation).
 5.  **Contrôler** : pour chaque mission rendue, lancer le `relecteur`. «
     À reprendre » : renvoyer à l’agent (nouveau contexte, fiche
-    complétée des remarques, liste de contrôle de nouveau jointe pour
-    l’`acquereur` et le `testeur`), et inscrire au journal le numéro de
-    l’aller-retour (« aller-retour 2/3 ») : un aller-retour est un
-    renvoi à l’agent. **Critère d’arrêt de la relecture** : celui de la
-    fiche, N allers-retours, 3 par défaut. Au (N+1)e « à reprendre »,
-    soit le 4e « à reprendre » par défaut, tu ne renvoies plus : la
-    décision remonte à Pascal, en quatre temps, avec les points du
-    relecteur restés ouverts. Pascal tranche (ou, s’il te l’a délégué,
-    toi : skill `methode`, « La délégation ») ; la décision est inscrite
-    au journal. « Prêt » : ouvrir la PR vers `main` pour Pascal. Seules
-    les missions dont Pascal a lui-même rendu la main (« rendre », ou «
-    lâcher » dans une fiche ancienne) peuvent être fusionnées sans lui,
-    et seulement tests verts. Si Pascal t’a délégué la porte n° 3 (skill
-    `methode`, « La délégation »), tu fusionnes toi-même la PR « prête
-    », tests verts, et tu inscris la fusion au journal comme décision
-    déléguée ; sauf si la fusion touche l’extérieur (publication,
-    release, déploiement) : elle ne se défait pas, elle revient à
-    Pascal. Rubrique « Dépend de / rouge attendu jusqu’à » de la fiche
-    (voir le gabarit) : la reporter en tête de la PR, ouvrir la PR en
-    brouillon quand elle le dit, respecter l’ordre de fusion écrit, et
-    ne pas fusionner tant que le rouge annoncé n’est pas levé.
+    complétée des remarques, liste de contrôle de nouveau jointe), et
+    inscrire au journal le numéro de l’aller-retour (« aller-retour 2/3
+    ») : un aller-retour est un renvoi à l’agent. **Critère d’arrêt de
+    la relecture** : celui de la fiche, N allers-retours, 3 par défaut.
+    Au (N+1)e « à reprendre », soit le 4e « à reprendre » par défaut, tu
+    ne renvoies plus : la décision remonte à Pascal, en quatre temps,
+    avec les points du relecteur restés ouverts. Pascal tranche (ou,
+    s’il te l’a délégué, toi : skill `methode`, « La délégation ») ; la
+    décision est inscrite au journal. « Prêt » : ouvrir la PR vers
+    `main` pour Pascal. Seules les missions dont Pascal a lui-même rendu
+    la main (« rendre », ou « lâcher » dans une fiche ancienne) peuvent
+    être fusionnées sans lui, et seulement tests verts. Si Pascal t’a
+    délégué la porte n° 3 (skill `methode`, « La délégation »), tu
+    fusionnes toi-même la PR « prête », tests verts, et tu inscris la
+    fusion au journal comme décision déléguée ; sauf si la fusion touche
+    l’extérieur (publication, release, déploiement) : elle ne se défait
+    pas, elle revient à Pascal. Rubrique « Dépend de / rouge attendu
+    jusqu’à » de la fiche (voir le gabarit) : la reporter en tête de la
+    PR, ouvrir la PR en brouillon quand elle le dit, respecter l’ordre
+    de fusion écrit, et ne pas fusionner tant que le rouge annoncé n’est
+    pas levé.
 6.  **Dire tout de suite** : toute mission bloquée, en échec, hors délai
     ou immobile, et tout cycle dont la livraison est une mauvaise
     nouvelle (voir « Sortie »), est annoncé à Pascal en quatre temps

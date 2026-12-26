@@ -61,6 +61,12 @@ que tu ne peux pas.
 - Dans la description : mission redite en une phrase ; ce qui est fait ;
   ce qui ne l’est pas ; les tests ; **l’échantillon terrain que Pascal
   doit vérifier**.
+- **Liste de contrôle** : l’orchestrateur te la joint à la consigne (tu
+  ne vas pas la chercher). Passe-la avant de dire « prêt » (sources et
+  preuves, état git de la source, décomptes complets, termes exacts) ;
+  dis dans le rendu « liste de contrôle passée » ou les points non
+  cochés. Tout fait que tu rends porte sa preuve, sinon il est dit « non
+  vérifié ».
 - **Question de contrôle**, en une phrase : *qui fait quoi d’ici quand,
   et comment saura-t-on que ça marche ?*
 - **Une ligne de journal** proposée à l’orchestrateur.
