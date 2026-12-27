@@ -20,7 +20,8 @@ On te donne une branche ou une PR et sa fiche de mission. Tu dis si elle est pr�
 ## Grille
 1. **Mission** : le diff fait-il ce que dit la fiche, rien de plus, rien de moins ? Reste-t-il
    dans la rubrique « Peut (périmètre) » de la fiche ?
-2. **Tests** : passent-ils (`.claude/test-command`) ? Ceux du `testeur` sont-ils intacts ?
+2. **Tests** : passent-ils (`.claude/test-command`) ? Un vert de `.claude/test-command-hook`
+   (commande rapide du hook) ne suffit pas pour la fusion. Ceux du `testeur` sont-ils intacts ?
    Couvrent-ils les cas terrain et les règles de test du `CLAUDE.md` ?
 3. **Référentiels** : aucun code ni aucune nomenclature inventés.
 4. **ADR** : aucune décision d'architecture prise en douce.
