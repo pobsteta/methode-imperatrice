@@ -50,8 +50,10 @@ def lire(depot, chemin):
 
 
 def rejouer(commande, changements, actif=False, journal=True, env_en_plus=None, sans=(),
-            verrou_libre_apres=None):
+            verrou_libre_apres=None, rapide=None):
     """Dépôt temporaire commité, puis changements non commités ; renvoie (code, stderr, journal).
+
+    rapide : contenu de .claude/test-command-hook, si donné.
 
     verrou_libre_apres : si donné, le verrou des tests est tenu pendant ce nombre de
     secondes (float("inf") : tout le temps), comme par un autre lancement des tests.
@@ -63,6 +65,8 @@ def rejouer(commande, changements, actif=False, journal=True, env_en_plus=None, 
             ecrire(depot, f"pilotage/{J}", LIGNE)
         if commande is not None:
             ecrire(depot, ".claude/test-command", commande + "\n")
+        if rapide is not None:
+            ecrire(depot, ".claude/test-command-hook", rapide + "\n")
         git("add", "-A", cwd=depot)
         git("commit", "-q", "-m", "0", cwd=depot)
         for chemin, contenu in changements.items():
@@ -195,6 +199,38 @@ def main():
     for nom, commande, changements, actif, journal, attendu, controle in cas:
         obtenu, err, j = rejouer(commande, changements, actif, journal)
         juste = obtenu == attendu and (controle is None or controle(err, j))
+        print(("ok   " if juste else "ÉCHEC"), attendu, obtenu, nom)
+        echecs += not juste
+
+    # Mission 358 : .claude/test-command-hook, commande courte que seul le hook lance.
+    rapide_rouge = "echo SORTIE-RAPIDE; exit 1"
+    rapides = [
+        # (nom, complète, rapide, stop_hook_active, env, code attendu, contrôle)
+        ("rapide verte préférée à la complète rouge", ROUGE, VERT, False, {}, 0,
+         lambda err, j: j == LIGNE),
+        ("rapide rouge, premier arrêt : bloqué, commande rapide nommée", VERT, rapide_rouge,
+         False, {}, 2, lambda err, j: "SORTIE-RAPIDE\n" in err and j == LIGNE
+         and ".claude/test-command-hook" in err and f"`{rapide_rouge}`" in err),
+        ("rapide rouge, second arrêt : passe, commande rapide au journal", VERT, rapide_rouge,
+         True, {}, 0, lambda err, j: j.startswith(LIGNE) and j.count("\n") == 2
+         and "tests rouges" in j and f"`{rapide_rouge}`" in j),
+        ("rapide trop longue : bloqué, commande rapide nommée", VERT, "sleep 30", False,
+         {"IMPERATRICE_BUDGET_TESTS": "2"}, 2,
+         lambda err, j: "trop longs" in err and "`sleep 30`" in err),
+        ("rapide vide : la complète est lancée", ROUGE, "", False, {}, 2,
+         lambda err, j: "SORTIE-DES-TESTS" in err and "test-command-hook" not in err),
+        ("rapide faite de blancs : la complète est lancée", ROUGE, "  \n\t", False, {}, 2,
+         lambda err, j: "SORTIE-DES-TESTS" in err),
+        ("rapide absente : la complète, message inchangé", ROUGE, None, False, {}, 2,
+         lambda err, j: "test-command-hook" not in err),
+        ("rapide seule, sans test-command : le hook ne fait rien", None, rapide_rouge, False, {},
+         0, lambda err, j: err == "" and j == LIGNE),
+        ("rapide avec test-command vide : le hook ne fait rien", "", rapide_rouge, False, {},
+         0, lambda err, j: err == "" and j == LIGNE),
+    ]
+    for nom, commande, rapide, actif, env, attendu, controle in rapides:
+        obtenu, err, j = rejouer(commande, code, actif, env_en_plus=env, rapide=rapide)
+        juste = obtenu == attendu and controle(err, j)
         print(("ok   " if juste else "ÉCHEC"), attendu, obtenu, nom)
         echecs += not juste
 

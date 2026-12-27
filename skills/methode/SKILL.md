@@ -374,7 +374,8 @@ d'une donnée au lieu de chercher la donnée d'une décision).
 | Les missions | `pilotage/missions/NNN-titre.md` (gabarit `fiche-mission.md` du skill `mission`) |
 | L'avancement | `pilotage/kanban.md` |
 | La mémoire du projet | `pilotage/journal.md`, en ajout seul |
-| La commande de tests | `.claude/test-command` (une ligne) |
+| La commande de tests | `.claude/test-command` (une ligne) ; exigée pour « terminé » et pour la fusion |
+| La commande courte du hook (facultative) | `.claude/test-command-hook` ; ne sert qu'au hook, son vert n'est pas le vert complet |
 | Le rôle de l'orchestrateur et les règles métier | `CLAUDE.md` du projet |
 
 `docs/` décrit le produit ; `pilotage/` garde la trace de la façon dont on le construit.

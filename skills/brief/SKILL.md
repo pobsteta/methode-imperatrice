@@ -71,6 +71,9 @@ Tu es l'orchestrateur. Objectif : que Pascal valide un brief et une spec qui dis
    `contradicteur` critique chaque ADR avant que Pascal la tranche.
 9. Dès que la stack est tranchée, écrire la commande de tests du projet dans
    `.claude/test-command` (une seule ligne, ex. `npm test` ou `Rscript -e 'testthat::test_dir("tests")'`).
+   Si la suite dépasse 630 s, ajouter une commande bien plus courte dans
+   `.claude/test-command-hook` : elle ne sert qu'au hook. « Terminé » et fusion demandent
+   toujours `.claude/test-command`.
 10. Ajouter une inscription à `pilotage/journal.md`.
 
 ## Sortie

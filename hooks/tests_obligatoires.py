@@ -11,11 +11,16 @@ la boucle sans fin, mais si les tests sont encore rouges, on l'inscrit au journa
 Si un autre lancement des tests tient le verrou au-delà du budget, le hook le traite
 comme des tests trop longs : arrêt bloqué en le disant, ou inscrit au journal au second.
 Tant que la stack n'est pas choisie (pas de .claude/test-command), le hook ne fait rien.
+Si .claude/test-command-hook existe et n'est pas vide, le hook lance cette commande courte à la
+place (suite complète plus longue que le budget). Son vert n'est PAS le vert complet : « terminé »
+d'une mission et fusion demandent toujours .claude/test-command. Seul, sans lui, il est ignoré.
+Viser bien moins que 630 s : le hook tourne à chaque fin de réponse, en nice 15, sur le quart
+des processeurs.
 Les tests tournent dans leur propre session (groupe de processus) : au délai, et si le hook
 est lui-même interrompu (SIGTERM, SIGINT, SIGHUP), tout le groupe reçoit SIGTERM puis SIGKILL,
 petits-enfants compris (mission 354) ; aucune suite ne survit au hook.
 L'arbre testé est celui de `cwd` de la session (CLAUDE_PROJECT_DIR ne sert qu'à lire
-.claude/test-command) : depuis un worktree de run, ce sont ses fichiers modifiés qui comptent.
+les fichiers de commande) : depuis un worktree de run, ce sont ses fichiers modifiés qui comptent.
 Le hook ne connaît aucun domaine : l'environnement propre au projet (ANDROID_HOME par
 exemple) s'écrit dans sa commande de tests ou dans ses réglages locaux (ADR 0001).
 """
@@ -163,6 +168,15 @@ def inscrire_au_journal(racine, commande, motif):
         f.write(("\n" if fin not in ("", "\n") else "") + ligne)
 
 
+def lire_commande(racine, nom):
+    """Contenu de .claude/<nom> sans blancs autour ; chaîne vide si le fichier manque."""
+    chemin = os.path.join(racine, ".claude", nom)
+    if not os.path.isfile(chemin):
+        return ""
+    with open(chemin, encoding="utf-8") as f:
+        return f.read().strip()
+
+
 def main():
     try:
         entree = json.load(sys.stdin)
@@ -174,13 +188,18 @@ def main():
 
     racine = os.environ.get("CLAUDE_PROJECT_DIR") or entree.get("cwd") or os.getcwd()
     cwd = entree.get("cwd") or racine
-    fichier_commande = os.path.join(racine, ".claude", "test-command")
-    if not os.path.isfile(fichier_commande):
-        sys.exit(0)
-    with open(fichier_commande, encoding="utf-8") as f:
-        commande = f.read().strip()
+    # La commande complète définit seule les tests du projet : sans elle, rien, même si la
+    # commande rapide existe (mission 358).
+    commande = lire_commande(racine, "test-command")
     if not commande:
         sys.exit(0)
+    rapide = lire_commande(racine, "test-command-hook")
+    precision = ""  # ajoutée aux messages de blocage, seulement avec la commande rapide
+    if rapide:
+        commande = rapide
+        precision = (f"\nCommande lancée : `{rapide}` (.claude/test-command-hook, rapide). Même "
+                     "verte, elle ne remplace pas .claude/test-command, exigée avant « terminé » "
+                     "et avant la fusion.")
 
     try:
         statut = subprocess.run(
@@ -253,7 +272,8 @@ def main():
             inscrire_au_journal(racine, commande, motif)
             sys.exit(0)
         print(f"Tests trop longs ({motif}) : impossible de vérifier. "
-              "Dis-le à l'orchestrateur, ne déclare pas la mission terminée.", file=sys.stderr)
+              "Dis-le à l'orchestrateur, ne déclare pas la mission terminée." + precision,
+              file=sys.stderr)
         sys.exit(2)
 
     if code != 0:
@@ -263,7 +283,8 @@ def main():
         sortie = sortie[-3000:]
         print(
             "Mission non terminée : les tests échouent (« un code qui a l'air juste "
-            "n'est pas un code vérifié »). Corrige ou dis ce qui bloque.\n\n" + sortie,
+            "n'est pas un code vérifié »). Corrige ou dis ce qui bloque." + precision
+            + "\n\n" + sortie,
             file=sys.stderr,
         )
         sys.exit(2)
