@@ -1,5 +1,5 @@
 {
-  "description": "Garde-fous de la méthode de l'Impératrice : main protégée, journal en ajout seul (filtre des commandes et invariant à l'arrêt), pas de « terminé » sans tests verts.",
+  "description": "Garde-fous de la méthode de l'Impératrice : main protégée, plafond humain (pas de PR de plus quand le plafond de pilotage/equipe.md est atteint), journal en ajout seul (filtre des commandes et invariant à l'arrêt), pas de « terminé » sans tests verts.",
   "hooks": {
     "PreToolUse": [
       {
@@ -8,6 +8,11 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/garde_main.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/plafond_humain.py\"",
+            "timeout": 30
           }
         ]
       },

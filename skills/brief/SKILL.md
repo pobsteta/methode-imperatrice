@@ -21,6 +21,11 @@ Tu es l'orchestrateur. Objectif : que Pascal valide un brief et une spec qui dis
    rédiges pas, tu ne la suggères pas, tu ne la reformules pas.
    « Je m'en passe » est une réponse ; l'absence de réponse n'en est pas une : tant
    qu'elle manque, tu n'écris rien d'autre et tu ne lances personne.
+   Puis, seule, la seconde question (règle propre au plugin, hors livre : skill
+   `methode`, « Le doute ») : **« Qu'est-ce qui te ferait changer d'avis ? »** Tu
+   recopies la réponse mot pour mot sous la première (« Ce qui me ferait changer
+   d'avis »). « Rien » est une réponse : tu la recopies, et tu la donnes telle quelle au
+   `contradicteur`, qui cherchera d'abord là.
 3. **Poser les questions du brief : proposer, puis ajuster.** Tu remplis le brief en
    interrogeant Pascal, rubrique par rubrique (le problème, et pour qui ; ce que fait le
    projet ; ce qu'il ne fait pas ; les contraintes),
@@ -47,6 +52,16 @@ Tu es l'orchestrateur. Objectif : que Pascal valide un brief et une spec qui dis
 6. **Rendre la critique à Pascal**, classée, sans l'adoucir. Pour chaque point : ce que
    tu proposes de changer dans le brief. Pascal tranche (ou, s'il te l'a délégué, toi : skill `methode`, « La délégation ») ; tu reportes les
    arbitrages dans `docs/brief.md`, en disant qui les a rendus.
+   **Le contradicteur humain** (hors livre : skill `methode`, « Le doute ») : avant que
+   Pascal tranche, lis la rubrique « Contradicteur humain » de `pilotage/equipe.md`. Un
+   nom : tu prépares ce que Pascal lui montrera (le brief, et les deux ou trois points
+   où la critique et sa réponse d'abord s'opposent) ; c'est Pascal qui le lui pose, pas
+   toi. Rien d'écrit : tu poses une fois la question **« Qui, en dehors de nous,
+   pourrait contredire ce brief ? »** et tu inscris la réponse dans la rubrique ;
+   « aucun » s'écrit avec sa raison.
+   Chaque fois que Pascal revient sur ce qu'il avait dit (sa réponse d'abord, une
+   réponse du brief), inscris une ligne `avis` au journal, signée de lui :
+   `AAAA-MM-JJ · Pascal · mission · avis · avant : … · après : … · à cause de : contradicteur / contradicteur humain / terrain / autre`
 7. **Rédiger `docs/spec.md`** à partir du brief validé : parcours utilisateur sur le
    terrain, données manipulées, ce qui est hors périmètre, critères d'acceptation, et
    les besoins en référentiels (à confier à l'`acquereur`).

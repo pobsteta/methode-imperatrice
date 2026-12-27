@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory() as tmp:
              f"Version: {version}\n" in lire(sortie, "DESCRIPTION"))
     verifier("aucun DESCRIPTION versionné", not os.path.exists(os.path.join(RACINE, "DESCRIPTION")))
     gardes = lire(sortie, "vignettes", "garde-fous.Rmd")
-    for script in ("garde_main", "journal_ajout_seul", "tests_obligatoires", "journal_intact"):
+    for script in ("garde_main", "plafond_humain", "journal_ajout_seul", "tests_obligatoires", "journal_intact"):
         verifier(f"garde-fou {script} décrit", f"## {script}" in gardes)
     verifier("lien relatif du README mené à GitHub", "](LICENSE)" not in lire(sortie, "README.md"))
     verifier("la sortie s'ignore elle-même", lire(sortie, ".gitignore") == "*\n")
