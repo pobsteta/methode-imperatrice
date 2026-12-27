@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">imperatrice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -200,7 +200,12 @@ qui ne touche que le dépôt et se défait.</li>
 <li>
 <strong>Appliquer le plafond humain</strong> : pas plus de missions
 en revue simultanée que le plafond de <code>pilotage/equipe.md</code>.
-Le reste va en « planifié ».</li>
+Le reste va en « planifié ». Ce plafond est câblé (hook
+<code>plafond_humain</code>). Si les rubriques « Plafond humain »
+(heures de relecture, jours sans relecture) et « Contradicteur humain »
+de <code>pilotage/equipe.md</code> sont vides, demande-les à Pascal, une
+question à la fois, avant de proposer l’équipe : ce sont ses chiffres et
+son choix, tu ne les remplis pas pour lui.</li>
 <li>
 <strong>Écrire chaque fiche</strong> dans
 <code>pilotage/missions/NNN-titre.md</code> à partir du gabarit

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">imperatrice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,11 +126,55 @@ agent « par principe ».</p>
 <div class="section level2">
 <h2 id="plafond-humain">Plafond humain<a class="anchor" aria-label="anchor" href="#plafond-humain"></a>
 </h2>
+<blockquote>
+<p>Règle propre au plugin, hors livre (skill <code>methode</code>, « Le
+structurel d’abord ») : le plafond se règle sur ce que Pascal peut
+tenir, pas sur ce que les agents produisent. La première ligne est
+<strong>câblée</strong> (hook <code>plafond_humain</code>) : au plafond,
+aucune PR de plus n’est ouverte ni sortie du brouillon. Seul Pascal
+change ces chiffres.</p>
+</blockquote>
 <ul>
 <li>
 <strong>PR ouvertes en même temps, au plus :</strong> 3</li>
 <li>
+<strong>Heures de relecture par semaine, au plus :</strong>
+<em>…</em>
+</li>
+<li>
+<strong>Jours sans relecture :</strong> <em>…</em>
+</li>
+<li>
+<strong>Bilan au plus tard tous les :</strong> 5 cycles</li>
+<li>
 <strong>Rythme de relecture de Pascal :</strong> <em>…</em>
+</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="contradicteur-humain">Contradicteur humain<a class="anchor" aria-label="anchor" href="#contradicteur-humain"></a>
+</h2>
+<blockquote>
+<p>Règle propre au plugin, hors livre (skill <code>methode</code>, « Le
+doute »). Le <code>contradicteur</code> est une IA que Pascal règle
+lui-même : une personne lui manque. « Aucun » est une réponse, mais
+c’est un sacrifice : il se nomme et se justifie, comme au crible
+FRANCE.</p>
+</blockquote>
+<ul>
+<li>
+<strong>Nom :</strong> <em>une personne que le projet touche ou qui
+s’y connaît (utilisateur du terrain, collègue, pair), ou « aucun
+».</em>
+</li>
+<li>
+<strong>Consulté à :</strong> <em>la porte n° 1 (brief et spec), et
+à chaque <code>/bilan</code> ; d’autres moments si Pascal le
+veut.</em>
+</li>
+<li>
+<strong>Si « aucun », pourquoi, et jusqu’à quand :</strong>
+<em>…</em>
 </li>
 </ul>
 </div>

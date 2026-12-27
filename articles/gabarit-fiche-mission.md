@@ -34,6 +34,12 @@ délégation, et pour ce qui ne touche que le dépôt.*
 attend de la mission, et le résultat qu’il prévoit. Une ligne suffit.
 L’orchestrateur ne le remplit pas.*
 
+**Ce qui me ferait changer d’avis :** *rempli par Pascal seul, en même
+temps : le fait, le chiffre ou le retour du terrain qui lui ferait
+revoir sa réponse. « Rien » est une réponse, et une alerte : une
+certitude entière se vérifie avant de s’exécuter (règle propre au
+plugin, hors livre : skill `methode`, « Le doute »).*
+
 ## L’Homme
 
 - **Agent :** `dev` / `testeur` / `afficheur` / …

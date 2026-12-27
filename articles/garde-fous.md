@@ -1,8 +1,9 @@
 # Les garde-fous
 
-> Garde-fous de la méthode de l’Impératrice : main protégée, journal en
-> ajout seul (filtre des commandes et invariant à l’arrêt), pas de «
-> terminé » sans tests verts.
+> Garde-fous de la méthode de l’Impératrice : main protégée, plafond
+> humain (pas de PR de plus quand le plafond de pilotage/equipe.md est
+> atteint), journal en ajout seul (filtre des commandes et invariant à
+> l’arrêt), pas de « terminé » sans tests verts.
 
 ## garde_main
 
@@ -19,6 +20,42 @@ Code de sortie 2 = l'action est bloquée ; le message part vers l'agent.
 
 Source :
 [`hooks/garde_main.py`](https://github.com/pobsteta/methode-imperatrice/blob/main/hooks/garde_main.py)
+
+## plafond_humain
+
+**Branché sur :** PreToolUse (Bash)
+
+``` text
+Hook PreToolUse (Bash) : le plafond humain est câblé.
+
+Méthode de l'Impératrice, fiche n° 13 : « la toupie ne se fatigue pas, mais les Hommes
+si ». Le nombre de PR qui attendent Pascal est plafonné dans `pilotage/equipe.md`
+(« PR ouvertes en même temps, au plus »). Jusqu'à la 1.3.0, ce plafond était une consigne
+de `/boucle` : un interdit écrit au crayon (fiche n° 15). Ce hook le câble.
+
+Refuse, quand le nombre de PR ouvertes hors brouillon atteint le plafond :
+- `gh pr create` (hors brouillon) et `gh pr ready` ;
+- leurs équivalents par l'API REST, seuls permis là où `gh pr` est refusé (sessions de
+  Claude Code dans le nuage) : `gh api repos/O/R/pulls` avec des champs (hors
+  `draft=true`) et `gh api repos/O/R/pulls/N/ccr/ready_for_review`.
+Il compte TOUTES les PR ouvertes hors brouillon du dépôt, PR de pilotage comprises.
+La ligne n'est lue que si elle est écrite telle quelle, gras compris, le chiffre après
+les deux étoiles fermantes :
+    - **PR ouvertes en même temps, au plus :** 3
+Un plafond écrit autrement n'est pas câblé.
+
+Une PR en brouillon n'attend pas encore Pascal : elle passe, et c'est sa sortie du
+brouillon qui est comptée.
+
+Compte les PR par `gh pr list`, et à défaut par l'API REST.
+Laisse passer, sans rien dire, quand il ne sait pas : pas de `pilotage/equipe.md`, pas de
+plafond chiffré, ou `gh` qui ne répond d'aucune des deux façons. Une PR ouverte
+autrement que par `gh` dans Bash (outil MCP, site) lui échappe.
+Code de sortie 2 = l'action est bloquée ; le message part vers l'agent.
+```
+
+Source :
+[`hooks/plafond_humain.py`](https://github.com/pobsteta/methode-imperatrice/blob/main/hooks/plafond_humain.py)
 
 ## journal_ajout_seul
 

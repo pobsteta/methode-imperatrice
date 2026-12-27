@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">imperatrice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,8 +137,31 @@ les PR ouvertes, les dernières lignes de
 projet</strong> : chaque brief en attente est traité ou daté au journal
 (ajout seul). Combien de PR attendent Pascal ? Si le plafond humain est
 atteint, <strong>ne lance rien</strong> : dis-le, et propose de relire
-plutôt que de produire. Pose la question du carnet des écarts (fiche n°
-3) : <em>qu’avons-nous vu que nous n’attendions pas ?</em> Et
+plutôt que de produire. Le plafond est <strong>câblé</strong> (hook
+<code>plafond_humain</code> : au plafond, aucune PR de plus n’est
+ouverte ni sortie du brouillon) ; tu ne le contournes pas, et tu ne
+changes pas le chiffre de <code>pilotage/equipe.md</code> : il est à
+Pascal. Inscris alors une ligne <code>plafond</code> au journal :
+<code>AAAA-MM-JJ · Claude (orchestrateur) · cycle N · plafond · en attente : n PR · plafond : p</code>
+<strong>Deux cycles de suite au plafond</strong> (la ligne
+<code>plafond</code> du cycle précédent est au journal) : ce n’est plus
+un à-coup, c’est l’organisation (règle propre au plugin, hors livre :
+skill <code>methode</code>, « Le structurel d’abord »). Inscris une
+ligne <code>écart</code> (attendu : des PR relues au rythme écrit ; vu :
+le plafond tenu deux cycles) et propose à Pascal de <strong>réduire la
+voilure</strong> : moins de missions en parallèle, des missions plus
+petites, une ambition redescendue, ou une mission dont il rend la main.
+Tu cherches la cause dans la Méthode, les Moyens, le Milieu, la Mesure
+et le Management avant la Main-d’œuvre : tu ne proposes jamais à Pascal
+de relire plus vite ni plus longtemps. <strong>Le bilan en
+retard</strong> (hors livre, même section) : compte, dans la rubrique «
+Livraisons » du kanban, les lignes <code>cycle N</code> écrites depuis
+la dernière ligne <code>bilan du</code>. Si ce nombre atteint le « Bilan
+au plus tard tous les » de <code>pilotage/equipe.md</code> (5 cycles par
+défaut), <strong>ne lance rien</strong> : dis-le et propose
+<code>/bilan</code>. Pascal peut passer outre ; c’est alors une ligne
+<code>écart</code>, signée de lui. Pose la question du carnet des écarts
+(fiche n° 3) : <em>qu’avons-nous vu que nous n’attendions pas ?</em> Et
 l’avons-nous vérifié ? Dans les rendus des agents, les tests, les
 retours de Pascal. Pour chaque écart, propose une ligne
 <code>écart</code> au journal, zéro ligne est permis :
