@@ -12,6 +12,12 @@
 >
 > — _Pascal, le JJ mois AAAA, dit avant toute proposition de Claude, recopié mot pour mot._
 
+**Ce qui me ferait changer d'avis :**
+
+> _Le fait, le chiffre ou le retour du terrain qui me ferait revoir cette réponse._
+>
+> — _Pascal, le même jour, recopié mot pour mot._
+
 ## Le problème, et pour qui (Abstraction)
 
 - **Problème** : _ce qui ne va pas aujourd'hui, constaté où et par qui._

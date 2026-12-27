@@ -17,6 +17,14 @@
 > **Les changements de cap** (fiche n° 13), en une ligne marquée `cap`, signée par qui l'a
 > décidé : `AAAA-MM-JJ · auteur · mission · cap · ancien → nouveau · pourquoi : … · fait : …`
 >
+> **Les changements d'avis** (hors livre : skill `methode`, « Le doute »), en une ligne
+> marquée `avis`, signée de celui qui a changé d'avis :
+> `AAAA-MM-JJ · Pascal · mission · avis · avant : … · après : … · à cause de : contradicteur / contradicteur humain / terrain / autre`
+> Changer d'avis sur un fait n'est pas une faute : c'est la preuve que la contradiction sert.
+>
+> **Le plafond atteint** (hors livre : « Le structurel d'abord »), en une ligne marquée `plafond` :
+> `AAAA-MM-JJ · Claude (orchestrateur) · cycle N · plafond · en attente : n PR · plafond : p`
+>
 > **La délégation**, en une ligne marquée `délégation`, signée de Pascal :
 > `AAAA-MM-JJ · Pascal · — · délégation · portée : … · jusqu'à : … · réservé : …`
 > Chaque décision prise par délégation :

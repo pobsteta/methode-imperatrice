@@ -31,6 +31,11 @@ _Rempli par Pascal seul, avant de lire le travail de l'agent : ce qu'il attend d
 mission, et le résultat qu'il prévoit. Une ligne suffit. L'orchestrateur ne le remplit
 pas._
 
+**Ce qui me ferait changer d'avis :** _rempli par Pascal seul, en même temps : le fait,
+le chiffre ou le retour du terrain qui lui ferait revoir sa réponse. « Rien » est une
+réponse, et une alerte : une certitude entière se vérifie avant de s'exécuter (règle
+propre au plugin, hors livre : skill `methode`, « Le doute »)._
+
 ## L'Homme
 
 - **Agent :** `dev` / `testeur` / `afficheur` / …
