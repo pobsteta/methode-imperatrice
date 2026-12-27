@@ -35,7 +35,7 @@ sans copie.
 | **Commandes**                   | `/imperatrice:demarrer` (installer la méthode dans un projet), `/imperatrice:brief` (Abstraction, porte n° 1), `/imperatrice:mission` (staffing, porte n° 2), `/imperatrice:boucle` (OODA, porte n° 3), `/imperatrice:bilan` (PDCA) ; `boucle` et `bilan` se closent sur une livraison différente de la précédente                                                                                                                                                                                                  |
 | **La méthode**                  | skill `imperatrice:methode` : les six A, la règle de staffing, les trois temps de la main (prendre, donner, rendre) et son degré, le harnais en huit points (dont le journal et « ma réponse d’abord »), le crible FRANCE, plier ou tenir, trois règles hors livre (le structurel d’abord, câbler pour l’Homme, le doute), la liste de contrôle d’auto-relecture avant « prêt » (`liste-de-controle.md`, pour tous les agents et l’orchestrateur : sources et preuves, état git, unité de l’écran, boîte de briefs) |
 | **Agents**                      | `contradicteur`, `acquereur`, `archiviste`, `analyste`, `afficheur`, `dev`, `testeur`, `relecteur`                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Garde-fous** (hooks Python 3) | pas de commit ni de push sur `main`, pas de push forcé ; pas de PR de plus (ni sortie du brouillon) quand le plafond humain de `pilotage/equipe.md` est atteint ; `pilotage/journal.md` en ajout seul (commandes filtrées, et résultat vérifié à chaque arrêt et en CI) ; pas de « terminé » sans tests verts (`.claude/test-command`, attente du verrou comprise, 630 s au plus) ; au second arrêt sans tests verts, l’agent sort mais c’est inscrit au journal                                                    |
+| **Garde-fous** (hooks Python 3) | pas de commit ni de push sur `main`, pas de push forcé ; pas de PR de plus (ni sortie du brouillon) quand le plafond humain de `pilotage/equipe.md` est atteint ; `pilotage/journal.md` en ajout seul (commandes filtrées, et résultat vérifié à chaque arrêt et en CI) ; pas de « terminé » sans tests verts (`.claude/test-command`, ou `.claude/test-command-hook` pour le hook seul ; attente du verrou comprise, 630 s au plus) ; au second arrêt sans tests verts, l’agent sort mais c’est inscrit au journal |
 | **Gabarits**                    | fiche de mission (ma réponse d’abord, valeur provisoire à mesurer avant gel, critère d’arrêt de la relecture), ADR au crible FRANCE (« prêts à payer ? »), `CLAUDE.md`, brief (ma réponse d’abord, ce qui me ferait changer d’avis), équipe (plafond humain, contradicteur humain), kanban (cartes, cycles et livraisons), journal (lignes `écart`, `cap`, `avis` et `plafond`)                                                                                                                                     |
 
 ## Installer dans un projet
@@ -104,6 +104,7 @@ référence, à lire en cas de doute.
 | L’avancement                                    | `pilotage/kanban.md`             |
 | La mémoire, en ajout seul                       | `pilotage/journal.md`            |
 | La commande de tests                            | `.claude/test-command`           |
+| La commande courte du hook (facultative)        | `.claude/test-command-hook`      |
 | Le rôle de l’orchestrateur et les règles métier | `CLAUDE.md`                      |
 
 Les agents sont génériques : ce qui est propre au domaine (référentiels,
@@ -259,6 +260,22 @@ PR de pilotage comprises. Il ne lit le plafond que si la ligne de
 `- **PR ouvertes en même temps, au plus :** 3`. Un plafond écrit
 autrement n’est pas câblé.
 
+**Note de la 1.5.0 — une commande de tests rapide pour le hook**
+(mission 358). Quand la suite complète dépasse 630 s, le hook ne peut
+jamais conclure. Le projet peut alors écrire une commande courte dans
+`.claude/test-command-hook` : le hook la lance à la place de
+`.claude/test-command`. Absent ou vide, rien ne change.
+
+- **Un vert rapide n’est pas un vert complet.** « Terminé » d’une
+  mission et fusion demandent toujours `.claude/test-command`. Le
+  fichier rapide ne sert qu’au hook.
+- `.claude/test-command` seul définit les tests du projet : sans lui (ou
+  vide), le hook ne fait rien, même si le fichier rapide existe.
+- Rouge ou trop long : même blocage et même ligne au journal, la
+  commande lancée étant nommée.
+- Viser bien moins que 630 s : le hook tourne à chaque fin de réponse,
+  en `nice 15`, sur le quart des processeurs logiques.
+
 **Note de la 1.3.0 — plus de suite de tests orpheline, liste de contrôle
 pour tous** (mission 354). Le hook de tests lance la commande dans sa
 propre session : au délai de 630 s, et si le hook est lui-même
@@ -269,9 +286,9 @@ de fond le voit aussi tué. Le hook teste l’arbre de `cwd` de la session
 (`CLAUDE_PROJECT_DIR` ne sert qu’à lire `.claude/test-command`) : depuis
 un worktree de run, ses fichiers modifiés comptent. Non repris, à
 trancher par Pascal : garder un témoin tant qu’un lancement précédent
-vit, ne pas relancer sur le même commit, une commande de tests « rapide
-» distincte pour le hook. La liste de contrôle « avant de dire prêt »
-vaut pour tous les agents qui rendent un document et pour
+vit, ne pas relancer sur le même commit (la commande « rapide », aussi
+ouverte alors, est venue en 1.5.0). La liste de contrôle « avant de dire
+prêt » vaut pour tous les agents qui rendent un document et pour
 l’orchestrateur ; elle gagne l’état git de la source, le contrôle
 terrain dans l’unité de l’écran et la boîte de briefs relevée ; la fiche
 de mission a une rubrique « État de la source ».

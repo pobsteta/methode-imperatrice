@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">imperatrice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -880,9 +880,16 @@ la donnée d’une décision).</p>
 <tr class="odd">
 <td>La commande de tests</td>
 <td>
-<code>.claude/test-command</code> (une ligne)</td>
+<code>.claude/test-command</code> (une ligne) ; exigée pour «
+terminé » et pour la fusion</td>
 </tr>
 <tr class="even">
+<td>La commande courte du hook (facultative)</td>
+<td>
+<code>.claude/test-command-hook</code> ; ne sert qu’au hook, son
+vert n’est pas le vert complet</td>
+</tr>
+<tr class="odd">
 <td>Le rôle de l’orchestrateur et les règles métier</td>
 <td>
 <code>CLAUDE.md</code> du projet</td>

@@ -447,16 +447,17 @@ décision).
 
 ## Où vivent les choses dans un projet
 
-| Information                                                 | Emplacement dans le projet                                                       |
-|-------------------------------------------------------------|----------------------------------------------------------------------------------|
-| Ce qu’on construit, pour qui                                | `docs/brief.md`, puis `docs/spec.md`                                             |
-| Les décisions d’architecture                                | `docs/adr/NNNN-titre.md` (gabarit `adr-france.md` du skill `brief`)              |
-| L’équipe validée, le plafond humain, la délégation en cours | `pilotage/equipe.md`                                                             |
-| Les missions                                                | `pilotage/missions/NNN-titre.md` (gabarit `fiche-mission.md` du skill `mission`) |
-| L’avancement                                                | `pilotage/kanban.md`                                                             |
-| La mémoire du projet                                        | `pilotage/journal.md`, en ajout seul                                             |
-| La commande de tests                                        | `.claude/test-command` (une ligne)                                               |
-| Le rôle de l’orchestrateur et les règles métier             | `CLAUDE.md` du projet                                                            |
+| Information                                                 | Emplacement dans le projet                                                           |
+|-------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| Ce qu’on construit, pour qui                                | `docs/brief.md`, puis `docs/spec.md`                                                 |
+| Les décisions d’architecture                                | `docs/adr/NNNN-titre.md` (gabarit `adr-france.md` du skill `brief`)                  |
+| L’équipe validée, le plafond humain, la délégation en cours | `pilotage/equipe.md`                                                                 |
+| Les missions                                                | `pilotage/missions/NNN-titre.md` (gabarit `fiche-mission.md` du skill `mission`)     |
+| L’avancement                                                | `pilotage/kanban.md`                                                                 |
+| La mémoire du projet                                        | `pilotage/journal.md`, en ajout seul                                                 |
+| La commande de tests                                        | `.claude/test-command` (une ligne) ; exigée pour « terminé » et pour la fusion       |
+| La commande courte du hook (facultative)                    | `.claude/test-command-hook` ; ne sert qu’au hook, son vert n’est pas le vert complet |
+| Le rôle de l’orchestrateur et les règles métier             | `CLAUDE.md` du projet                                                                |
 
 `docs/` décrit le produit ; `pilotage/` garde la trace de la façon dont
 on le construit. La méthode, les agents, les commandes et les garde-fous

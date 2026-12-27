@@ -63,7 +63,9 @@ plugin les lisent ici.*
 ## Règles techniques communes
 
 - **Pas de code sans tests.** Commande de tests :
-  `.claude/test-command`.
+  `.claude/test-command`, exigée avant « terminé » et avant la fusion.
+  `.claude/test-command-hook` (facultatif, commande courte) ne sert
+  qu’au hook.
 - **Formats ouverts, logiciels libres** de préférence (test du
   successeur).
 - **Jamais de push direct sur `main`.** Tout passe par une PR.

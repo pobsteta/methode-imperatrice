@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">imperatrice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -214,7 +214,11 @@ avant que Pascal la tranche.</li>
 <li>Dès que la stack est tranchée, écrire la commande de tests du projet
 dans <code>.claude/test-command</code> (une seule ligne, ex.
 <code>npm test</code> ou
-<code>Rscript -e 'testthat::test_dir("tests")'</code>).</li>
+<code>Rscript -e 'testthat::test_dir("tests")'</code>). Si la suite
+dépasse 630 s, ajouter une commande bien plus courte dans
+<code>.claude/test-command-hook</code> : elle ne sert qu’au hook. «
+Terminé » et fusion demandent toujours
+<code>.claude/test-command</code>.</li>
 <li>Ajouter une inscription à <code>pilotage/journal.md</code>.</li>
 </ol>
 </div>
