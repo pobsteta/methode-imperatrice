@@ -133,25 +133,51 @@ def lancer_tests(commande, cwd, priorite, delai):
     """Lance la commande dans sa propre session. Renvoie (code, sortie) ; lève
     subprocess.TimeoutExpired au délai. Dans tous les cas, plus aucun processus du groupe
     ne reste à la sortie."""
-    proc = subprocess.Popen(
-        commande, shell=True, cwd=cwd, preexec_fn=priorite, start_new_session=True,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-    )
+    proc = None
+    recus = []  # signaux arrivés pendant Popen, avant que le groupe soit connu
     precedents = {}
 
     def abandon(signum, _cadre):
+        if proc is None:
+            recus.append(signum)  # noté : traité dès que Popen rend la main (mission 360)
+            return
         tuer_groupe(proc)
         sys.exit(128 + signum)
 
-    try:
+    def armer():
         for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             precedents[sig] = signal.signal(sig, abandon)
+
+    def preparer():
+        # Dans l'enfant, avant la commande : il retrouve les réglages reçus par le hook
+        # (un SIGHUP ignoré, par nohup, le reste).
+        for sig, ancien in precedents.items():
+            if ancien is not None:
+                signal.signal(sig, ancien)
+        if priorite:
+            priorite()
+
+    posix = os.name == "posix"
+    try:
+        if posix:
+            armer()  # avant Popen : aucun instant où la suite existe sans gestionnaire
+        proc = subprocess.Popen(
+            commande, shell=True, cwd=cwd, preexec_fn=preparer if posix else priorite,
+            start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        if not posix:
+            armer()
+        if recus:
+            abandon(recus[0], None)
         sortie, erreur = proc.communicate(timeout=delai)
         return proc.returncode, (sortie or "") + "\n" + (erreur or "")
     finally:
-        tuer_groupe(proc)  # un petit-enfant resté après la fin du shell est tué aussi
+        if proc is not None:
+            tuer_groupe(proc)  # un petit-enfant resté après la fin du shell est tué aussi
         for sig, ancien in precedents.items():
             signal.signal(sig, ancien)
+        if proc is None and recus:
+            sys.exit(128 + recus[0])  # Popen a échoué : le signal reçu reste honoré
 
 
 def inscrire_au_journal(racine, commande, motif):

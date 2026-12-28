@@ -222,6 +222,10 @@ comprises. Il ne lit le plafond que si la ligne de `pilotage/equipe.md` est écr
 quelle, gras compris : `- **PR ouvertes en même temps, au plus :** 3`. Un plafond écrit
 autrement n'est pas câblé.
 
+**Note de la 1.5.1 — plus de fenêtre au lancement** (mission 360). Un `SIGTERM`, `SIGINT` ou
+`SIGHUP` reçu par le hook pendant qu'il lançait la suite pouvait la laisser orpheline. Les
+gestionnaires sont maintenant posés avant le lancement. Rien d'autre ne change.
+
 **Note de la 1.5.0 — une commande de tests rapide pour le hook** (mission 358). Quand la suite
 complète dépasse 630 s, le hook ne peut jamais conclure. Le projet peut alors écrire une commande
 courte dans `.claude/test-command-hook` : le hook la lance à la place de `.claude/test-command`.

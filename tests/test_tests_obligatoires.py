@@ -9,7 +9,8 @@ au second arrêt (stop_hook_active) avec des tests rouges, qu'il l'inscrit au jo
 et qu'il ne fixe aucune variable propre à un domaine (ANDROID_HOME, ADR 0001) ;
 et que l'attente du verrou des tests reste dans le délai du hook (mission 012) ;
 et qu'aucun processus des tests (petit-enfant compris) ne survit au hook : au délai, à
-l'interruption du hook, ou quand le shell des tests finit en laissant un fond (mission 354).
+l'interruption du hook, ou quand le shell des tests finit en laissant un fond (mission 354) ;
+et que cela vaut aussi pour un signal reçu pendant le lancement même de la suite (mission 360).
 """
 import fcntl
 import json
@@ -144,7 +145,8 @@ def survivant(pid, attente=3):
 def rejouer_orphelin(commande, mode):
     """Lance le hook avec une commande qui laisse un petit-enfant `sleep` et note son pid.
     mode : « delai » (budget de 2 s dépassé), « interrompu » (SIGTERM au hook en cours),
-    « fond » (le shell finit seul en laissant le fond). Renvoie (code, pid, survivant)."""
+    « fond » (le shell finit seul en laissant le fond), « deux fois » (second SIGTERM pendant
+    l'arrêt du groupe). Renvoie (code, pid, survivant)."""
     with tempfile.TemporaryDirectory() as depot:
         git("init", "-q", "-b", "mission/x", cwd=depot)
         ecrire(depot, "src/a.py", "a = 1\n")
@@ -160,7 +162,10 @@ def rejouer_orphelin(commande, mode):
         hook.stdin.close()
         pid = lire_pid(depot)
         try:
-            if mode == "interrompu" and pid:
+            if mode in ("interrompu", "deux fois") and pid:
+                hook.send_signal(signal.SIGTERM)
+            if mode == "deux fois" and pid:
+                time.sleep(1)  # le hook attend alors les 5 s avant SIGKILL
                 hook.send_signal(signal.SIGTERM)
             hook.wait(timeout=30)
         except subprocess.TimeoutExpired:
@@ -173,6 +178,105 @@ def rejouer_orphelin(commande, mode):
         if reste:
             os.kill(pid, signal.SIGKILL)  # le test nettoie ce qu'il a lancé
         return code, pid, reste
+
+
+# Mission 360 : lance le hook en provoquant, par le test seul, l'instant voulu dans Popen.
+# « avant » : signal à soi-même avant la création de la suite ; « apres » : une fois la suite
+# et son petit-enfant créés, avant que Popen ait rendu la main au hook.
+ENVELOPPE = """
+import importlib.util, os, signal, subprocess, sys, time
+chemin, moment, sig = sys.argv[1], sys.argv[2], int(sys.argv[3])
+spec = importlib.util.spec_from_file_location("hook", chemin)
+hook = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(hook)
+vrai = subprocess.Popen
+def popen(*a, **k):
+    if not k.get("shell"):  # les appels à git restent intacts
+        return vrai(*a, **k)
+    if moment == "avant":
+        os.kill(os.getpid(), sig)
+    proc = vrai(*a, **k)
+    fin = time.monotonic() + 10
+    while time.monotonic() < fin:
+        try:
+            with open(os.path.join(k["cwd"], "petit-enfant.pid")) as f:
+                if f.read().strip():
+                    break
+        except FileNotFoundError:
+            pass
+        time.sleep(0.02)
+    if moment == "apres":
+        os.kill(os.getpid(), sig)
+    return proc
+subprocess.Popen = popen
+hook.main()
+"""
+
+# Popen échoue (avec ou sans signal reçu pendant ce temps) : réglages du hook rétablis ?
+ECHEC_POPEN = """
+import importlib.util, os, signal, subprocess, sys
+spec = importlib.util.spec_from_file_location("hook", sys.argv[1])
+hook = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(hook)
+sigs = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+def etat():
+    return [signal.getsignal(s) for s in sigs], signal.pthread_sigmask(signal.SIG_BLOCK, [])
+def popen(*a, **k):
+    if sys.argv[2] == "signal":
+        os.kill(os.getpid(), signal.SIGTERM)
+    raise OSError("Popen en panne")
+subprocess.Popen = popen
+avant = etat()
+try:
+    hook.lancer_tests("true", ".", None, 5)
+except OSError:
+    print("OSError", etat() == avant)
+except SystemExit as e:
+    print("sortie", e.code, etat() == avant)
+"""
+
+
+def rejouer_fenetre(moment, sig):
+    """Signal reçu par le hook pendant Popen. Renvoie (code, pid, survivant)."""
+    with tempfile.TemporaryDirectory() as depot:
+        git("init", "-q", "-b", "mission/x", cwd=depot)
+        ecrire(depot, "src/a.py", "a = 1\n")
+        ecrire(depot, ".claude/test-command", "sleep 300 & echo $! > petit-enfant.pid; wait\n")
+        git("add", "-A", cwd=depot)
+        git("commit", "-q", "-m", "0", cwd=depot)
+        ecrire(depot, "src/a.py", "a = 2\n")
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=depot, IMPERATRICE_BUDGET_TESTS="5")
+        entree = {"hook_event_name": "Stop", "cwd": depot, "stop_hook_active": False}
+        # Sorties jetées : une suite orpheline ne doit pas retenir le test sur un tube.
+        r = subprocess.run([sys.executable, "-c", ENVELOPPE, HOOK, moment, str(int(sig))],
+                           input=json.dumps(entree), text=True, env=env, timeout=60,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pid = lire_pid(depot, delai=1)
+        reste = bool(pid) and survivant(pid)
+        if reste:
+            os.kill(pid, signal.SIGKILL)  # le test nettoie ce qu'il a lancé
+        return r.returncode, pid, reste
+
+
+def signaux_de_la_suite(hup_ignore):
+    """Masques (bloqués, ignorés) de la suite, lus dans /proc par la commande de tests."""
+    def preparer():
+        signal.signal(signal.SIGHUP, signal.SIG_IGN if hup_ignore else signal.SIG_DFL)
+    with tempfile.TemporaryDirectory() as depot:
+        git("init", "-q", "-b", "mission/x", cwd=depot)
+        ecrire(depot, "src/a.py", "a = 1\n")
+        ecrire(depot, ".claude/test-command", "cat /proc/self/status > sonde.txt\n")
+        git("add", "-A", cwd=depot)
+        git("commit", "-q", "-m", "0", cwd=depot)
+        ecrire(depot, "src/a.py", "a = 2\n")
+        entree = {"hook_event_name": "Stop", "cwd": depot, "stop_hook_active": False}
+        subprocess.run([sys.executable, HOOK], input=json.dumps(entree), text=True,
+                       capture_output=True, timeout=60, preexec_fn=preparer,
+                       env=dict(os.environ, CLAUDE_PROJECT_DIR=depot))
+        statut = lire(depot, "sonde.txt") or ""
+    masques = dict(re.findall(r"^(SigBlk|SigIgn):\s*([0-9a-f]+)", statut, re.M))
+    return tuple({s for s in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+                  if int(masques[nom], 16) >> (s - 1) & 1} for nom in ("SigBlk", "SigIgn"))
 
 
 def main():
@@ -306,6 +410,8 @@ def main():
          "delai", 2),
         ("hook interrompu (SIGTERM) : le petit-enfant est tué", petit_enfant + "wait",
          "interrompu", 143),
+        ("second signal pendant l'arrêt du groupe : la suite sourde à SIGTERM est tuée",
+         "trap '' TERM; sleep 300 & echo $! > petit-enfant.pid; wait", "deux fois", 143),
         ("le shell des tests finit en laissant un fond : le fond est tué", "sleep 300 >/dev/null 2>&1 & echo $! > petit-enfant.pid; exit 0",
          "fond", 0),
     ]
@@ -314,6 +420,30 @@ def main():
         juste = obtenu == attendu and pid is not None and not reste
         print(("ok   " if juste else "ÉCHEC"), attendu, obtenu, nom,
               "(survivant)" if reste else "")
+        echecs += not juste
+
+    # Mission 360 : la fenêtre entre le lancement de la suite et le retour de Popen.
+    for moment in ("avant", "apres"):
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            obtenu, pid, reste = rejouer_fenetre(moment, sig)
+            juste = obtenu == 128 + sig and pid is not None and not reste
+            print(("ok   " if juste else "ÉCHEC"), 128 + sig, obtenu,
+                  f"{sig.name} reçu pendant Popen ({moment} la création de la suite)",
+                  "(survivant)" if reste else "")
+            echecs += not juste
+    for hup_ignore in (False, True):
+        bloques, ignores = signaux_de_la_suite(hup_ignore)
+        juste = not bloques and ignores == ({signal.SIGHUP} if hup_ignore else set())
+        print(("ok   " if juste else "ÉCHEC"), "suite sans SIGTERM/SIGINT/SIGHUP bloqués",
+              "(SIGHUP ignoré transmis)" if hup_ignore else "",
+              "" if juste else f"bloqués {bloques}, ignorés {ignores}")
+        echecs += not juste
+    for mode, attendu in (("seul", "OSError True"), ("signal", "sortie 143 True")):
+        r = subprocess.run([sys.executable, "-c", ECHEC_POPEN, HOOK, mode],
+                           capture_output=True, text=True, timeout=60)
+        juste = r.stdout.strip() == attendu
+        print(("ok   " if juste else "ÉCHEC"), attendu, r.stdout.strip(),
+              "Popen en erreur : gestionnaires et masque rétablis")
         echecs += not juste
 
     with open(HOOK, encoding="utf-8") as f:
