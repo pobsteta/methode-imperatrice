@@ -20,7 +20,7 @@ import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MARQUE = ".assemble-par-site-py"
-DEROULE = ["demarrer", "brief", "mission", "boucle", "bilan"]
+DEROULE = ["demarrer", "brief", "mission", "boucle", "bilan", "kanban"]
 MENUS = [("methode", "La méthode"), ("deroule", "Le déroulé"), ("agents", "Les agents"),
          ("gardefous", "Garde-fous"), ("gabarits", "Gabarits"), ("decisions", "Décisions")]
 

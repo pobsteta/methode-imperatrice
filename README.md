@@ -25,7 +25,7 @@ garde-fous viennent d'ici, sans copie.
 
 | Élément | Contenu |
 |---|---|
-| **Commandes** | `/imperatrice:demarrer` (installer la méthode dans un projet), `/imperatrice:brief` (Abstraction, porte n° 1), `/imperatrice:mission` (staffing, porte n° 2), `/imperatrice:boucle` (OODA, porte n° 3), `/imperatrice:bilan` (PDCA) ; `boucle` et `bilan` se closent sur une livraison différente de la précédente |
+| **Commandes** | `/imperatrice:demarrer` (installer la méthode dans un projet), `/imperatrice:brief` (Abstraction, porte n° 1), `/imperatrice:mission` (staffing, porte n° 2), `/imperatrice:boucle` (OODA, porte n° 3), `/imperatrice:bilan` (PDCA) ; `boucle` et `bilan` se closent sur une livraison différente de la précédente ; `/imperatrice:kanban` (hors livre) montre le kanban en une page |
 | **La méthode** | skill `imperatrice:methode` : les six A, la règle de staffing, les trois temps de la main (prendre, donner, rendre) et son degré, le harnais en huit points (dont le journal et « ma réponse d'abord »), le crible FRANCE, plier ou tenir, trois règles hors livre (le structurel d'abord, câbler pour l'Homme, le doute), la liste de contrôle d'auto-relecture avant « prêt » (`liste-de-controle.md`, pour tous les agents et l'orchestrateur : sources et preuves, état git, unité de l'écran, boîte de briefs) |
 | **Agents** | `contradicteur`, `acquereur`, `archiviste`, `analyste`, `afficheur`, `dev`, `testeur`, `relecteur` |
 | **Garde-fous** (hooks Python 3) | pas de commit ni de push sur `main`, pas de push forcé ; pas de PR de plus (ni sortie du brouillon) quand le plafond humain de `pilotage/equipe.md` est atteint ; `pilotage/journal.md` en ajout seul (commandes filtrées, et résultat vérifié à chaque arrêt et en CI) ; pas de « terminé » sans tests verts (`.claude/test-command`, ou `.claude/test-command-hook` pour le hook seul ; attente du verrou comprise, 630 s au plus) ; au second arrêt sans tests verts, l'agent sort mais c'est inscrit au journal |
@@ -79,6 +79,12 @@ Nouveau projet : `/imperatrice:demarrer` crée `CLAUDE.md`, `docs/brief.md` et `
 5. **`/imperatrice:bilan`**, à chaque jalon : retour à l'Abstraction ; si le cap change,
    on repasse par `/brief` ou `/mission`.
 
+`/imperatrice:kanban` n'est pas une étape non plus (commande hors livre) : elle montre
+`pilotage/kanban.md` en une page (ce qui attend le pilote, en cours, ensuite ; le reste
+replié). Elle demande l'accord avant la première mise en ligne, la page reste privée, et
+`/mission`, `/boucle` et `/bilan` la mettent ensuite à jour. Sans outil de pages en ligne,
+elle écrit une page locale.
+
 `/imperatrice:methode` n'est pas une étape : c'est le texte de référence, à lire en cas
 de doute.
 
@@ -91,6 +97,7 @@ de doute.
 | L'équipe, le plafond humain | `pilotage/equipe.md` |
 | Les missions | `pilotage/missions/NNN-titre.md` |
 | L'avancement | `pilotage/kanban.md` |
+| L'adresse de la page du kanban (hors livre) | `pilotage/kanban-page.json` |
 | La mémoire, en ajout seul | `pilotage/journal.md` |
 | La commande de tests | `.claude/test-command` |
 | La commande courte du hook (facultative) | `.claude/test-command-hook` |
@@ -221,6 +228,11 @@ Le garde-fou compte **toutes** les PR ouvertes du dépôt hors brouillon, PR de 
 comprises. Il ne lit le plafond que si la ligne de `pilotage/equipe.md` est écrite telle
 quelle, gras compris : `- **PR ouvertes en même temps, au plus :** 3`. Un plafond écrit
 autrement n'est pas câblé.
+
+**Ce que change la 1.6.0 — la page du kanban** (mission 385, hors livre). Nouvelle commande
+`/imperatrice:kanban` (script Python sans dépendance, gabarit HTML). Aucune carte ne disparaît :
+le compte de la page est comparé à celui du fichier, un écart arrête la fabrication. Les cinq
+colonnes et le gabarit de kanban ne changent pas.
 
 **Note de la 1.5.1 — plus de fenêtre au lancement** (mission 360). Un `SIGTERM`, `SIGINT` ou
 `SIGHUP` reçu par le hook pendant qu'il lançait la suite pouvait la laisser orpheline. Les

@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Cas de skills/kanban/kanban.py : la page du kanban, sur de petits kanbans fabriqués.
+
+    python3 tests/test_kanban.py
+"""
+import contextlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+RACINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / "skills" / "kanban"))
+import kanban  # noqa: E402
+
+echecs = []
+TMP = Path(tempfile.mkdtemp())
+
+
+def verifier(nom, condition):
+    print(("ok   " if condition else "ÉCHEC ") + nom)
+    if not condition:
+        echecs.append(nom)
+
+
+def projet(nom, texte, **fichiers):
+    racine = TMP / nom
+    (racine / "pilotage").mkdir(parents=True)
+    (racine / "pilotage" / "kanban.md").write_text(texte, encoding="utf-8")
+    for chemin, contenu in fichiers.items():
+        chemin = {"claude": "CLAUDE.md", "equipe": "pilotage/equipe.md", "reglages": "pilotage/kanban-page.json"}[chemin]
+        (racine / chemin).write_text(contenu, encoding="utf-8")
+    return racine
+
+
+def construire(nom, texte, **fichiers):
+    return kanban.construire(projet(nom, texte, **fichiers))[0]
+
+
+def lancer(racine):
+    sortie, erreurs = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(erreurs):
+        code = kanban.main(["--projet", str(racine), "--sortie", str(racine / "page")])
+    return code, sortie.getvalue() + erreurs.getvalue()
+
+
+def titres(cartes):
+    return [c["t"] for c in cartes]
+
+
+# Kanban vide, tel que /demarrer le pose : le modèle de carte n'est pas une carte.
+gabarit = (RACINE / "skills" / "demarrer" / "gabarit-kanban.md").read_text(encoding="utf-8")
+vide = projet("vide", gabarit)
+code, dit = lancer(vide)
+page = (vide / "page" / "index.html").read_text(encoding="utf-8")
+verifier("kanban neuf : page fabriquée, 0 carte", code == 0 and "Cartes : 0 dans le fichier" in dit)
+verifier("kanban neuf : la page dit quoi faire", "/imperatrice:brief" in page and '"total": 0' in page)
+verifier("kanban neuf : Attend ta décision à défaut de pilote", ">Attend ta décision<" in page)
+verifier("modèle hors bloc de code : pas une carte",
+         construire("modele", "## Validé\n- [NNN-titre](missions/NNN-titre.md) · depuis le cycle N\n")["total"] == 0)
+
+plein = """# Kanban de Essai
+## Bac à sable
+_Idées à trier._
+**Un groupe**
+- Une idée sans lien
+## Validé
+- (en attente de Pascal) [001-choix](missions/001-choix.md) · Choisir la couleur
+- [002](missions/002-x.md) · depuis le cycle 1
+  - Homme : dev
+  - État : lancée le 2026-01-01
+## Planifié
+- [003-suite](missions/003-suite.md) — Titre au tiret long — dépend de : 002
+  - Mission : la suite
+    - détail profond
+ligne de continuation
+- **023** `dev` · photos rangées · [fiche](missions/023.md)
+- [essais] Essais de Pascal : export
+- Rien n'est pas lancée ici
+## En cours
+- Carte de la colonne
+## En revue
+- Carte en revue
+## Fait
+- Carte faite
+## Abandonné
+- Carte lâchée
+## Livraisons
+- cycle 1 · livraison
+"""
+d = construire("plein", plein, claude="d'Accompagnement. **Pascal garde les rênes, la décision.**\n")
+verifier("toutes les cartes, sans les livraisons", d["total"] == 11)
+verifier("pilote lu dans CLAUDE.md", d["pilote"] == "Pascal")
+verifier("attend : marque d'attente et essais du pilote",
+         titres(d["attend"]) == ["Choisir la couleur", "Essais de Pascal : export"])
+verifier("en cours : carte marquée lancée et colonne En cours",
+         titres(d["encours"]) == ["x", "Carte de la colonne"])
+verifier("ensuite : le reste, avec « pas lancée »", len(d["ensuite"]) == 3 and "Rien n'est pas lancée ici" in titres(d["ensuite"]))
+suite = d["ensuite"][0]
+verifier("tiret long et dépendance", suite["n"] == "003" and suite["t"] == "Titre au tiret long" and suite["a"] == ["002"])
+verifier("détail indenté et continuation gardés", suite["s"][-2:] == ["détail profond", "ligne de continuation"])
+verifier("carte sans lien à numéro en gras", d["ensuite"][1]["n"] == "023" and "photos" in d["ensuite"][1]["t"])
+verifier("lien sans titre : numéro gardé", d["encours"][0]["n"] == "002")
+verifier("colonne inconnue sous son nom", [x["nom"] for x in d["autres"]] == ["En revue"])
+verifier("Fait = terminées, idées avec leur groupe",
+         titres(d["finies"]) == ["Carte faite"] and d["idees"][0]["g"] == "Un groupe" and len(d["abandon"]) == 1)
+verifier("un seul projet : aucune mention", not any(c["p"] for c in d["ensuite"] + d["attend"]))
+
+verifier("pilote : ligne « Pilote : » d'equipe.md",
+         construire("pilote", "## Validé\n- a\n  - Homme : Ada\n", equipe="- **Pilote** : Ada\n")["pilote"] == "Ada")
+verifier("« Homme : <pilote> » attend",
+         titres(construire("homme", "## Planifié\n- a\n  - Homme : Ada\n", equipe="Pilote : Ada\n")["attend"]) == ["a"])
+
+multi = """```
+- [NNN-titre](missions/NNN-titre.md) · dépôt · depuis le cycle N
+```
+## Planifié
+- [004-a](missions/004-a.md) · alpha · Première · depuis le cycle 1
+- [005-b](missions/005-b.md) · beta — Deuxième
+- Troisième · alpha · depuis le cycle 2
+- Quatrième · beta · depuis le cycle 2
+"""
+d = construire("multi", multi)
+verifier("plusieurs projets, lus par le champ « dépôt » du modèle",
+         [c["p"] for c in d["ensuite"]] == ["alpha", "beta", "alpha", "beta"]
+         and titres(d["ensuite"]) == ["Première", "Deuxième", "Troisième", "Quatrième"])
+d = construire("declares", "## Planifié\n- Une chose · gamma\n", reglages=json.dumps({"url": "u", "projets": ["gamma"]}))
+verifier("projets déclarés dans kanban-page.json", d["ensuite"][0]["p"] == "gamma")
+
+d = construire("tetes", "## Planifié\n- (2026-01-02) Sujet daté\n- **017** `dev` (sonnet) · vrai titre\n")
+verifier("date et agent ne sont pas le titre", titres(d["ensuite"]) == ["Sujet daté", "vrai titre"])
+
+# Texte piégé : ni le script ni la page ne doivent le laisser vivre.
+piege = projet("piege", "# Kanban de <b>x</b>\n## Validé\n- </script><img src=x onerror=alert(1)> /*DONNEES*/null\n")
+code, dit = lancer(piege)
+page = (piege / "page" / "index.html").read_text(encoding="utf-8")
+verifier("piège : aucune balise ne sort des données",
+         code == 0 and "<img src=x" not in page and page.count("</script>") == 1 and "<b>x</b>" not in page)
+
+# Écart de compte : la fabrication s'arrête, sans page.
+ecart = projet("ecart", "## Validé\n- a\n- b\n")
+vraie = kanban.lire
+kanban.lire = lambda texte: ([(n, c[:-1]) for n, c in vraie(texte)[0]], [])
+code, dit = lancer(ecart)
+kanban.lire = vraie
+verifier("écart : arrêt qui le dit, aucune page",
+         code == 1 and "carte perdue" in dit and not (ecart / "page").exists())
+code, dit = lancer(projet("ouvert", "## Validé\n```\n- cachée\n"))
+verifier("bloc de code non fermé : arrêt", code == 1 and "pas fermé" in dit)
+code, dit = lancer(TMP / "absent")
+verifier("kanban absent : message clair", code == 1 and "est absent" in dit)
+
+# Lancé comme la commande le fait, par python3 -I, depuis un dépôt : page hors du dépôt.
+depot = projet("depot", "## Validé\n- a\n")
+r = subprocess.run([sys.executable, "-I", str(RACINE / "skills" / "kanban" / "kanban.py"), "--projet", str(depot)],
+                   capture_output=True, text=True, env=dict(os.environ, XDG_CACHE_HOME=str(TMP / "cache")))
+chemin = re.search(r"Page : (.+)", r.stdout)
+verifier("page par défaut hors du projet, chemin complet dit",
+         r.returncode == 0 and chemin is not None and chemin.group(1).startswith(str(TMP / "cache"))
+         and Path(chemin.group(1)).is_file())
+
+# Le JavaScript de la page s'exécute-t-il ? Vérifié si node est là.
+if shutil.which("node"):
+    script = re.search(r"<script>(.*)</script>", page, re.S).group(1)
+    (TMP / "s.js").write_text(script, encoding="utf-8")
+    verifier("script de la page : syntaxe valide",
+             subprocess.run(["node", "--check", str(TMP / "s.js")]).returncode == 0)
+
+for skill in ("mission", "boucle", "bilan"):
+    texte = (RACINE / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+    verifier(f"/{skill} remet la page à jour", "remets la page à jour" in texte)
+
+# --- Reprise 1 (relecture de la PR 35) ---------------------------------------------------
+def essai(nom, fonction):
+    """Un cas qui plante est un échec, pas la fin de la suite."""
+    try:
+        verifier(nom, fonction())
+    except Exception as e:
+        verifier(f"{nom} [{type(e).__name__}: {e}]", False)
+
+
+def tout(d):
+    return [c for k in ("attend", "encours", "ensuite", "finies", "idees", "abandon") for c in d[k]] + \
+        [c for x in d["autres"] for c in x["cartes"]]
+
+
+def cas(texte, **fichiers):
+    cas.n += 1
+    return construire(f"reprise{cas.n}", texte, **fichiers)
+
+
+cas.n = 0
+
+
+def arret(texte, attendu):
+    cas.n += 1
+    code, dit = lancer(projet(f"arret{cas.n}", texte))
+    return code == 1 and attendu in dit
+
+
+def avis(texte, ligne):
+    return any(a.startswith(f"ligne {ligne} ") for a in cas(texte)["avis"])
+
+
+# 1. Rien n'est ignoré en silence.
+essai("colonne entièrement indentée", lambda: titres(cas("## Validé\n  - a\n  - b\n    - détail\n  - c\n")["ensuite"]) == ["a", "b", "c"])
+essai("puce indentée [NNN-…] : une carte", lambda: cas("## Validé\n- a\n  - [012-x](missions/012-x.md) · b\n")["total"] == 2)
+essai("```x``` sur une ligne n'ouvre pas de bloc", lambda: cas("## Validé\n```x```\n- a\n")["total"] == 1)
+essai("bloc ~~~ : son contenu n'est pas une carte", lambda: cas("## Validé\n~~~\n- exemple\n~~~\n- a\n")["total"] == 1)
+essai("bloc de code sous une colonne : signalé", lambda: avis("## Validé\n~~~\n- exemple\n~~~\n", 2))
+essai("##Validé sans espace", lambda: cas("##Validé\n- a\n")["total"] == 1)
+essai("carte numérotée avant la première colonne : arrêt", lambda: arret("- [012-x](missions/012-x.md)\n## Validé\n- a\n", "ligne 1"))
+essai("puce avant la première colonne : signalée", lambda: avis("- perdue ?\n## Validé\n- a\n", 1))
+essai("« Livraisons à faire » est une colonne", lambda: cas("## Livraisons à faire\n- a\n## Livraisons\n- b\n")["total"] == 1)
+essai("cartes en tableau", lambda: [c["n"] for c in cas("## Validé\n| Carte | Qui |\n|---|---|\n| [012-x](missions/012-x.md) | dev |\n| Autre | dev |\n")["ensuite"]] == ["012", None])
+for puce in ("•", "–", "*", "+", "1.", "2)"):
+    essai(f"puce « {puce} »", lambda puce=puce: titres(cas(f"## Validé\n{puce} a\n{puce} b\n")["ensuite"]) == ["a", "b"])
+essai("prose sans carte : signalée avec sa ligne", lambda: avis("## Validé\n\nUne phrase isolée.\n", 3))
+essai("note en italique sur deux lignes : sans avis", lambda: cas("## Validé\n_Une note\nsur deux lignes._\n> citation\n---\n")["avis"] == [])
+essai("#180 en tête de ligne reste dans la carte", lambda: cas("## Validé\n- a\n#180 suite\n")["ensuite"][0]["s"] == ["#180 suite"])
+
+
+def compte_independant():
+    vraie = kanban.lire
+    def ampute(texte):
+        colonnes, avertis = vraie(texte)
+        return [(n, c[:-1]) for n, c in colonnes], avertis
+    kanban.lire = ampute
+    try:
+        return arret("## Validé\n- a\n- b\n", "ligne 3")
+    finally:
+        kanban.lire = vraie
+
+
+essai("carte perdue à la lecture : arrêt avec son numéro", compte_independant)
+
+# 2 et 4. Accord avant la mise en ligne, adresse versionnée.
+for skill in ("kanban", "mission", "boucle", "bilan"):
+    texte = " ".join((RACINE / "skills" / skill / "SKILL.md").read_text(encoding="utf-8").split())
+    essai(f"/{skill} : la condition est une url dans kanban-page.json", lambda: "kanban-page.json` contient une `url`" in texte)
+skill = " ".join((RACINE / "skills" / "kanban" / "SKILL.md").read_text(encoding="utf-8").split())
+essai("écrire l'url garde les autres champs", lambda: "garde les autres champs" in skill and "projets" in skill)
+essai("adresse versionnée, par PR, lisible si dépôt public",
+      lambda: "Versionne" in skill and "PR" in skill and "dépôt est public" in skill)
+
+# 3. Ce qui attend le pilote.
+EQ = "Pilote : Pascal\n"
+for tete in ("Pascal : ouvrir l'issue", "**Pascal** : ouvrir", "Pascal, essai de la release", "Orchestrateur puis Pascal, release",
+             "x · en attente de validation de Pascal", "x · en attente de l'accord de Pascal",
+             "x\n  - en attente de l'accord de Pascal", "x\n  - En attente de Pascal"):
+    essai(f"attend : {tete!r}", lambda tete=tete: len(cas(f"## Planifié\n- {tete}\n", equipe=EQ)["attend"]) == 1)
+for tete in ("x · demandé par Pascal", "x · validée par Pascal le 2026-01-01", "x\n  - demandé par Pascal"):
+    essai(f"n'attend pas : {tete!r}", lambda tete=tete: cas(f"## Planifié\n- {tete}\n", equipe=EQ)["attend"] == [])
+essai("lancée avec « Homme : Pascal » : en cours",
+      lambda: len(cas("## Validé\n- x · lancée\n  - Homme : Pascal\n", equipe=EQ)["encours"]) == 1)
+essai("pilote inconnu : « en attente de Marie » compte et se lit", lambda: (lambda d: len(d["attend"]) == 1
+      and "en attente de Marie" in d["attend"][0]["d"])(cas("## Validé\n- (en attente de Marie) x\n")))
+
+# 5. Aspect du modèle.
+ASPECT = """## Validé
+- (en attente de Pascal) (2026-12-29) choix · 4 $ au plus
+- (en attente de Pascal) essai · depuis le cycle 3
+## Terminé
+- [010-c](missions/010-c.md) · carte · fusionnée le 2026-12-20 · 1,5 $
+"""
+d5 = cas(ASPECT, equipe=EQ)
+essai("plafond, depuis, fin et coût lus", lambda: (d5["attend"][0]["max"], d5["attend"][0]["le"], d5["attend"][1]["cycle"],
+      d5["finies"][0]["le"], d5["finies"][0]["cout"]) == ("4", "29/12/2026", "3", "20/12/2026", "1,5"))
+essai("heure de Paris", lambda: d5["vu"].endswith("heure de Paris"))
+
+BOUCHON = """const els = {};
+const el = () => ({innerHTML: '', textContent: '', value: '', hidden: false, h: {}, addEventListener(n, f) { this.h[n] = f; },
+  insertAdjacentHTML(_, x) { this.innerHTML += x; }});
+globalThis.document = {title: 't', getElementById: i => els[i] || (els[i] = el())};
+globalThis.localStorage = {getItem: () => null, setItem: () => {}};
+"""
+
+
+def afficher(donnees, mot=""):
+    """Exécute le script de la page avec un document factice et rend ce qu'il a écrit."""
+    script = re.search(r"<script>(.*)</script>", kanban.page(donnees, "x"), re.S).group(1)
+    fin = (f"\nels.mot.value = {json.dumps(mot)}; if (els.mot.value) els.filtres.h.input();\n"
+           "console.log(JSON.stringify(Object.fromEntries(Object.entries(els).map(([k, v]) => [k, v.innerHTML]))));\n")
+    (TMP / "a.js").write_text(BOUCHON + script + fin, encoding="utf-8")
+    return json.loads(subprocess.run(["node", str(TMP / "a.js")], capture_output=True, text=True, check=True).stdout)
+
+
+if shutil.which("node"):
+    essai("page : Plafond 4 $ et Depuis le", lambda: (lambda h: "Plafond 4 $" in h and "Depuis le 29/12/2026" in h
+          and "Depuis le cycle 3" in h)(afficher(d5)["attend"]))
+    essai("page : colonnes Fin et Coût", lambda: (lambda h: ">Fin<" in h and ">Coût<" in h and "20/12/2026" in h
+          and "1,5 $" in h)(afficher(d5)["finies"]))
+    essai("page : sans Fin ni Coût quand le kanban ne les donne pas",
+          lambda: ">Fin<" not in afficher(cas("## Terminé\n- a\n"))["finies"])
+    essai("page : colonne vide sans filtre", lambda: "Rien pour l’instant." in afficher(d5)["encours"])
+    essai("page : colonne vide avec filtre", lambda: "Rien ici avec ce filtre." in afficher(d5, "zzz")["encours"])
+essai("Terminées ouverte", lambda: '<details id="d-finies" open>' in kanban.page(d5, "x"))
+
+# 7 à 10. Titre, en cours, dépendances, colonnes.
+essai("« (À ficher) » n'est pas un titre", lambda: titres(cas("## Validé\n- **009** (À ficher) · Le vrai titre\n")["ensuite"]) == ["Le vrai titre"])
+essai("sans texte utile : nom de la fiche",
+      lambda: titres(cas("## Validé\n- **009** (À ficher) · [fiche](missions/009-ranger-photos.md)\n")["ensuite"]) != ["(À ficher)"]
+      and "ranger photos" in titres(cas("## Validé\n- **009** (À ficher) [fiche](missions/009-ranger-photos.md)\n")["ensuite"])[0])
+for tete in ("x · dépend de : 380, en cours", "x · lancée dès que la 381 est fusionnée"):
+    essai(f"pas en cours : {tete!r}", lambda tete=tete: cas(f"## Validé\n- {tete}\n")["encours"] == [])
+essai("« Homme : … ; lancé le » : en cours",
+      lambda: len(cas("## Validé\n- x\n  - Homme : dev ; lancé le 2026-11-21\n")["encours"]) == 1)
+essai("dépend de : 012 ; 013", lambda: cas("## Validé\n- x · dépend de : 012 ; 013\n")["ensuite"][0]["a"] == ["012", "013"])
+essai("« 012 (PR 345) » ne prend pas 345", lambda: cas("## Validé\n- x · dépend de : 012 (PR 345)\n")["ensuite"][0]["a"] == ["012"])
+for colonne, bloc in (("Validés", "ensuite"), ("Terminé (3)", "finies"), ("**Planifié**", "ensuite")):
+    essai(f"colonne {colonne!r}", lambda colonne=colonne, bloc=bloc: len(cas(f"## {colonne}\n- a\n")[bloc]) == 1)
+
+essai("« en attente de … » n'est pas un titre",
+      lambda: titres(cas("## Validé\n- [125-poser-le-serveur](missions/125-poser-le-serveur.md) · en attente de Pascal\n", equipe=EQ)["attend"]) == ["poser le serveur"])
+essai("date de tête : dite une seule fois dans Attend", lambda: (lambda c: (c["le"], c["d"]) == ("26/12/2026", ""))(
+      cas("## Validé\n- (en attente de Pascal) (2026-12-26) sujet\n", equipe=EQ)["attend"][0]))
+
+essai("plusieurs projets : date et montant ne sont pas répétés", lambda: (lambda c: (c["t"], c["le"], c["d"], c["max"])
+      == ("Choisir", "29/12/2026", "", "4"))(cas("## Validé\n- (en attente de Pascal) x-web · (2026-12-29) Choisir · 4 $ au plus\n",
+      equipe=EQ, reglages=json.dumps({"projets": ["x-web"]}))["attend"][0]))
+
+# 11 et 12.
+essai("titre contenant le repère des données", lambda: (lambda h: "<h1>Kanban /*DONNEES*/null __ATTEND__</h1>" in h
+      and h.count('"total"') == 1)(kanban.page(d5, "/*DONNEES*/null __ATTEND__")))
+essai("release.yml lance les tests avant de publier",
+      lambda: "tests/test_kanban.py" in (RACINE / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+
+# --- Reprise 2 ----------------------------------------------------------------------------
+for titre in ("Livraisons :", "Livraisons ##", "Livraisons (3) :"):
+    essai(f"A : « ## {titre} » n'arrête pas", lambda titre=titre: cas(f"## Validé\n- a\n## {titre}\n- [012-x](missions/012-x.md)\n")["total"] == 1)
+
+
+def deps(texte):
+    return cas(f"## Validé\n- x · {texte}\n")["ensuite"][0]
+
+
+for texte, attendu in (("dépend de la 380 et de la 381", ["380", "381"]), ("dépend de : 380 fusionnée, 381", ["380", "381"]),
+                       ("dépend de : nemeton 376", ["376"]), ("dépend de : #345, 012", ["012"]),
+                       ("dépend de : 012 (PR 345)", ["012"]), ("dépend de : 012 fusionnée le 2026-12-20, PR #345", ["012"])):
+    essai(f"B : {texte!r}", lambda texte=texte, attendu=attendu: deps(texte)["a"] == attendu)
+essai("B : sans numéro lisible, le texte brut", lambda: (lambda c: c["a"] == [] and c["brut"] == "dépend de la carte des sols")(
+      deps("dépend de la carte des sols")))
+if shutil.which("node"):
+    essai("B : la page ne dit pas « Peut partir » sans numéro lisible", lambda: (lambda h: "dépend de la carte" in h and "Peut partir" not in h)(
+          afficher(cas("## Validé\n- x · dépend de la carte des sols · dépend de : 001\n## Terminé\n- [001-a](missions/001-a.md)\n"))["ensuite"]))
+
+for tete in ("Deux · Pascal, 2026-12-20", "x · n'est plus en attente de Pascal", "x · était en attente de Pascal, tranché le 2026-12-01",
+             "Pascal : a validé le 2026-12-01", "Idée de Luc et Pascal, à creuser"):
+    essai(f"C : n'attend pas {tete!r}", lambda tete=tete: cas(f"## Validé\n- {tete}\n", equipe=EQ)["attend"] == [])
+
+D = "## Validé\n- a\n  | Carte | Qui |\n  |---|---|\n  | [012-x](missions/012-x.md) | dev |\n  - après\n"
+essai("D : tableau indenté et sous-puce restent le détail",
+      lambda: (lambda d: d["total"] == 1 and "après" in d["ensuite"][0]["s"] and any("012-x" in x or "| x |" in x for x in d["ensuite"][0]["s"]))(cas(D)))
+for ligne in ("> citation", "*mot* suite"):
+    essai(f"E : {ligne!r} gardée ou signalée", lambda ligne=ligne: (lambda d: any(ligne in x for x in d["ensuite"][0]["s"]) or d["avis"])(
+          cas(f"## Validé\n- a\n{ligne}\n")))
+essai("F : un avis par paragraphe", lambda: len(cas("## Validé\n\nune\ndeux\ntrois\n\nquatre\n")["avis"]) == 2)
+
+shutil.rmtree(TMP)
+print(f"{len(echecs)} échec(s)")
+sys.exit(1 if echecs else 0)

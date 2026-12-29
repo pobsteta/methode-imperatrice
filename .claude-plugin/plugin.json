@@ -1,7 +1,7 @@
 {
   "name": "imperatrice",
-  "version": "1.5.1",
-  "description": "La méthode de l'Impératrice (Pascal Obstétar) pour piloter une équipe d'agents IA : huit agents, les commandes /brief, /mission, /boucle, /bilan et /demarrer, les garde-fous et les gabarits.",
+  "version": "1.6.0",
+  "description": "La méthode de l'Impératrice (Pascal Obstétar) pour piloter une équipe d'agents IA : huit agents, les commandes /brief, /mission, /boucle, /bilan, /demarrer et /kanban, les garde-fous et les gabarits.",
   "author": {
     "name": "Pascal Obstétar",
     "url": "https://github.com/pobsteta"

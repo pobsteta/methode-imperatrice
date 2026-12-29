@@ -61,6 +61,7 @@ Sinon : arrête-toi et propose `/brief`.
    attendu jusqu'à » (voir le gabarit) : missions dont celle-ci dépend, ordre de fusion, rouge annoncé.
 7. **Mettre à jour `pilotage/equipe.md`** (tableau des missions) et `pilotage/kanban.md`
    (colonne « validé » après accord).
+   Si `pilotage/kanban-page.json` contient une `url`, remets la page à jour (skill `imperatrice:kanban`, hors livre) ; un échec ne bloque rien et se dit en une phrase.
 
 ## Sortie
 

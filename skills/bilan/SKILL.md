@@ -92,5 +92,6 @@ bilan. Si le bilan ne trouve rien de plus, il livre sa mauvaise nouvelle : dis-l
 quatre temps, avec ce qu'elle nous apprend. Après la réponse de Pascal, ajoute une ligne
 `bilan du AAAA-MM-JJ` à cette rubrique : la livraison retenue, ou la mauvaise nouvelle et
 ce qu'elle nous apprend.
+Si `pilotage/kanban-page.json` contient une `url`, remets la page à jour (skill `imperatrice:kanban`, hors livre) ; un échec ne bloque rien et se dit en une phrase.
 Ajouter une inscription à `pilotage/journal.md` et mettre à jour `pilotage/equipe.md` après
 validation.

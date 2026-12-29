@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITRE__</title>
+<meta name="claude:search" content="__TITRE__ : tableau kanban des missions, ce qui attend une décision ou un essai, en cours, ensuite, terminées.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0b0b0b,#f4f4f4);--gris:light-dark(#5c5c5c,#a9a9a9);--trait:light-dark(#d6d6d6,#383838);--rouge:light-dark(#d10020,#ff5a6e);--plein:#d10020}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+header,main{max-width:1320px;margin:auto;padding:0 max(16px,3vw)}
+header{padding-top:26px;padding-bottom:18px}
+h1,h2,.num{font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,46px);letter-spacing:-.02em}
+h2{font-size:23px}
+header p{margin:6px 0 16px;color:var(--gris)}
+form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;max-width:680px}
+label{font-size:14px;color:var(--gris);display:grid;gap:4px}
+input,select{font:16px Archivo,Arial,sans-serif;width:100%;height:44px;padding:0 12px;border:1px solid var(--gris);border-radius:0;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
+.bord{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start}
+section{border-top:8px solid var(--ink);padding-top:12px}
+.atoi{border-color:var(--plein)}.atoi h2,.atoi .nb{color:var(--rouge)}
+.tete{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.nb{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
+article{border-top:1px solid var(--trait);padding:14px 0 16px}
+article>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.num{font-size:34px;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.proj{font-weight:700}
+h3{font-size:17px;line-height:1.3;font-weight:500;margin:4px 0 6px;overflow-wrap:anywhere}
+.groupe{font-size:14px;color:var(--gris)}article p{margin:4px 0;font-size:15px;color:var(--gris);overflow-wrap:anywhere}
+.etat{color:var(--ink);font-weight:700}h3::first-letter{text-transform:uppercase}
+a{color:inherit;text-underline-offset:3px}
+details{font-size:15px;color:var(--gris)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+summary::before{content:"+";font-weight:800}details[open]>summary::before{content:"–"}
+article summary{min-height:32px;color:var(--gris)}
+[hidden]{display:none!important}.autres{margin-top:28px}.autres:empty{display:none}.bas{margin-top:44px}.bas>details>summary{font-size:19px;font-weight:700;border-top:1px solid var(--trait);min-height:56px}
+.bas>details>summary span{margin-left:auto;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:15px;color:var(--ink)}
+td,th{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--trait);overflow-wrap:anywhere}
+th{font-size:14px;color:var(--gris);font-weight:500;border:0}
+td:first-child{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.d{white-space:nowrap;font-variant-numeric:tabular-nums}
+button{font:600 16px Archivo,Arial,sans-serif;height:44px;padding:0 18px;margin:14px 0;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+.vide{color:var(--gris);padding:14px 0;border-top:1px solid var(--trait);margin:0}
+footer{margin:40px 0 48px;padding-top:12px;border-top:1px solid var(--trait);font-size:14px;color:var(--gris)}
+@media(min-width:621px) and (max-width:980px){#attend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}}
+@media(max-width:980px){.bord{grid-template-columns:repeat(2,minmax(0,1fr))}.atoi{grid-column:1/-1}}
+@media(max-width:620px){.bord{grid-template-columns:minmax(0,1fr)}.h{display:none}form{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>__TITRE__</h1>
+<p id="vu"></p>
+<form id="filtres" role="search">
+<label for="projet" id="l-projet">Projet<select id="projet"><option value="">Tous les projets</option></select></label>
+<label for="mot">Chercher<input id="mot" type="search" placeholder="Un numéro ou un mot" autocomplete="off"></label>
+</form>
+</header>
+<main>
+<p class="vide" id="rien" hidden>Aucune carte pour l’instant. Lancez /imperatrice:brief, puis /imperatrice:mission : les missions validées arrivent ici.</p>
+<div class="bord">
+<section class="atoi" aria-labelledby="h-atoi"><div class="tete"><h2 id="h-atoi">__ATTEND__</h2><span class="nb" id="n-attend"></span></div><div id="attend"></div></section>
+<section aria-labelledby="h-encours"><div class="tete"><h2 id="h-encours">En cours</h2><span class="nb" id="n-encours"></span></div><div id="encours"></div></section>
+<section aria-labelledby="h-planifie"><div class="tete"><h2 id="h-planifie">Ensuite</h2><span class="nb" id="n-ensuite"></span></div><div id="ensuite"></div></section>
+</div>
+<div class="bord autres" id="autres"></div>
+<div class="bas">
+<details id="d-finies" open><summary>Terminées <span id="n-finies"></span></summary><div id="finies"></div></details>
+<details id="d-idees"><summary>Idées, sans fiche ni date <span id="n-idees"></span></summary><div id="idees"></div></details>
+<details id="d-abandon"><summary>Abandonnées <span id="n-abandon"></span></summary><div id="abandon"></div></details>
+</div>
+<footer>Cette page affiche le fichier pilotage/kanban.md, qui reste la seule source. Elle est mise à jour quand il change ; elle ne se modifie pas ici.</footer>
+</main>
+<script>
+{
+const D = /*DONNEES*/null;
+const $ = i => document.getElementById(i);
+const e = t => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const plat = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const finies = new Set(D.finis);
+let montre = 12;
+
+const garde = c => {
+  const p = $('projet').value, m = plat($('mot').value).trim();
+  const tout = plat([c.n, c.p, c.t, c.d, (c.s || []).join(' ')].join(' '));
+  return (!p || c.p === p) && m.split(/\s+/).every(x => tout.includes(x));
+};
+const etat = (c, col) => {
+  const reste = c.a.filter(n => !finies.has(n));
+  let s = '';
+  if (col === 'ensuite' && reste.length) s = '<span class="etat">Attend la ' + reste.map(e).join(' et la ') + '</span>';
+  else if (col === 'ensuite' && c.a.length && !c.brut) s = '<span class="etat">Peut partir</span>';
+  if (col === 'ensuite' && c.brut) s = [s, '<span class="etat">' + e(c.brut.charAt(0).toUpperCase() + c.brut.slice(1)) + '</span>'].filter(Boolean).join(' · ');
+  else if (col === 'attend' && c.le) s = 'Depuis le ' + e(c.le);
+  else if (col === 'attend' && c.cycle) s = 'Depuis le cycle ' + e(c.cycle);
+  
+  const r = [s, c.max ? 'Plafond ' + e(c.max) + ' $' : ''].filter(Boolean).join(' · ');
+  return r ? '<p>' + r + '</p>' : '';
+};
+const carte = (c, col) => {
+  const direct = col === 'attend' && c.d && c.d.length < 260;
+  const suite = [direct ? '' : c.d, ...(c.s || [])].filter(Boolean);
+  const plus = suite.length || c.f ? '<details><summary>Détail</summary>' + suite.map(x => '<p>' + e(x) + '</p>').join('') +
+    (c.f ? '<p><a href="' + e(c.f) + '">Lire la fiche</a></p>' : '') + '</details>' : '';
+  return '<article><div>' + (c.n ? '<span class="num">' + e(c.n) + '</span>' : '') + (plusieurs && c.p ? '<span class="proj">' + e(c.p) + '</span>' : '') +
+    (c.g ? '<span class="groupe">' + e(c.g) + '</span>' : '') + '</div><h3>' + e(c.t) + '</h3>' + (direct ? '<p>' + e(c.d) + '</p>' : '') + etat(c, col) + plus + '</article>';
+};
+const filtre = () => $('projet').value || $('mot').value.trim();
+const colonne = (id, liste) => {
+  const l = liste.filter(garde);
+  $('n-' + id).textContent = l.length;
+  $(id).innerHTML = l.map(c => carte(c, id)).join('') || '<p class="vide">' + (filtre() ? 'Rien ici avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
+};
+const dessineFinies = () => {
+  const l = D.finies.filter(garde);
+  $('n-finies').textContent = l.length;
+  const fin = D.finies.some(c => c.le), cout = D.finies.some(c => c.cout);
+  $('finies').innerHTML = l.length ? '<table><thead><tr><th>N°</th>' + (plusieurs ? '<th>Projet</th>' : '') + '<th>Mission</th>' + (fin ? '<th class="h">Fin</th>' : '') + (cout ? '<th class="h">Coût</th>' : '') + '</tr></thead><tbody>' +
+    l.slice(0, montre).map(c => '<tr><td>' + e(c.n || '–') + '</td>' + (plusieurs ? '<td>' + e(c.p) + '</td>' : '') +
+    '<td>' + (c.f ? '<a href="' + e(c.f) + '">' + e(c.t) + '</a>' : e(c.t)) + (c.d || c.s.length ? '<details><summary>Détail</summary>' +
+    [c.d, ...c.s].filter(Boolean).map(x => '<p>' + e(x) + '</p>').join('') + '</details>' : '') + '</td>' + (fin ? '<td class="d h">' + e(c.le) + '</td>' : '') +
+    (cout ? '<td class="d h">' + (c.cout ? e(c.cout) + ' $' : '') + '</td>' : '') + '</tr>').join('') + '</tbody></table>' +
+    (l.length > montre ? '<button type="button" id="plus">Montrer 50 de plus</button>' : '') : '<p class="vide">' + (filtre() ? 'Aucune mission terminée avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
+};
+const dessine = () => {
+  ['attend', 'encours', 'ensuite', 'idees', 'abandon'].forEach(id => colonne(id, D[id]));
+  D.autres.forEach((x, i) => colonne('autre' + i, x.cartes));
+  dessineFinies();
+};
+const memoire = (cle, v) => { try { if (v === undefined) return localStorage.getItem(cle) || ''; localStorage.setItem(cle, v); } catch { return ''; } };
+
+$('vu').textContent = D.total + (D.total > 1 ? ' cartes, état du ' : ' carte, état du ') + D.vu;
+$('rien').hidden = D.total > 0;
+D.autres.forEach((x, i) => {
+  $('autres').insertAdjacentHTML('beforeend', '<section><div class="tete"><h2>' + e(x.nom) + '</h2><span class="nb" id="n-autre' + i + '"></span></div><div id="autre' + i + '"></div></section>');
+});
+const toutes = ['attend', 'encours', 'ensuite', 'finies', 'idees', 'abandon'].flatMap(k => D[k]).concat(D.autres.flatMap(x => x.cartes));
+const projets = new Set(toutes.map(c => c.p).filter(Boolean));
+const plusieurs = projets.size > 1;
+$('l-projet').hidden = !plusieurs;
+const cle = 'kanban ' + document.title + ' ';
+const options = () => {
+  const v = $('projet').value || memoire(cle + 'projet');
+  $('projet').innerHTML = '<option value="">Tous les projets</option>' + [...projets].sort((a, b) => a.localeCompare(b, 'fr')).map(p => '<option>' + e(p) + '</option>').join('');
+  $('projet').value = projets.has(v) ? v : '';
+};
+options();
+$('mot').value = memoire(cle + 'mot');
+$('filtres').addEventListener('submit', x => x.preventDefault());
+$('filtres').addEventListener('input', () => { montre = 12; memoire(cle + 'projet', $('projet').value); memoire(cle + 'mot', $('mot').value); dessine(); });
+$('finies').addEventListener('click', x => { if (x.target.id === 'plus') { montre += 50; dessineFinies(); } });
+dessine();
+}
+</script>
+</body>
+</html>
