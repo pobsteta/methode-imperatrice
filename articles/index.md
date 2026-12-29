@@ -44,6 +44,8 @@
   NOM](https://pobsteta.github.io/methode-imperatrice/articles/gabarit-kanban.md):
 - [Les
   garde-fous](https://pobsteta.github.io/methode-imperatrice/articles/garde-fous.md):
+- [/kanban — voir où l'on en
+  est](https://pobsteta.github.io/methode-imperatrice/articles/kanban.md):
 - [Liste de contrôle avant de dire « prêt
   »](https://pobsteta.github.io/methode-imperatrice/articles/liste-de-controle.md):
 - [La méthode de l'Impératrice appliquée à une équipe d'agents

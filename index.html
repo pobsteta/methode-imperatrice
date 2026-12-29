@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="La méthode de l'Impératrice">
-<meta name="description" content="La méthode de lImpératrice (Pascal Obstétar) pour piloter une équipe dagents IA : huit agents, les commandes /brief, /mission, /boucle, /bilan et /demarrer, les garde-fous et les gabarits.">
-<meta property="og:description" content="La méthode de lImpératrice (Pascal Obstétar) pour piloter une équipe dagents IA : huit agents, les commandes /brief, /mission, /boucle, /bilan et /demarrer, les garde-fous et les gabarits.">
+<meta name="description" content="La méthode de lImpératrice (Pascal Obstétar) pour piloter une équipe dagents IA : huit agents, les commandes /brief, /mission, /boucle, /bilan, /demarrer et /kanban, les garde-fous et les gabarits.">
+<meta property="og:description" content="La méthode de lImpératrice (Pascal Obstétar) pour piloter une équipe dagents IA : huit agents, les commandes /brief, /mission, /boucle, /bilan, /demarrer et /kanban, les garde-fous et les gabarits.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">imperatrice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,6 +45,7 @@
     <li><a class="dropdown-item" href="articles/mission.html">/mission — un Homme, une mission, des moyens</a></li>
     <li><a class="dropdown-item" href="articles/boucle.html">/boucle — observer, s'orienter, décider, agir</a></li>
     <li><a class="dropdown-item" href="articles/bilan.html">/bilan — faire tourner la grande boucle</a></li>
+    <li><a class="dropdown-item" href="articles/kanban.html">/kanban — voir où l'on en est</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -120,7 +121,7 @@
 <tr class="odd">
 <td><strong>Commandes</strong></td>
 <td>
-<code>/imperatrice:demarrer</code> (installer la méthode dans un projet), <code>/imperatrice:brief</code> (Abstraction, porte n° 1), <code>/imperatrice:mission</code> (staffing, porte n° 2), <code>/imperatrice:boucle</code> (OODA, porte n° 3), <code>/imperatrice:bilan</code> (PDCA) ; <code>boucle</code> et <code>bilan</code> se closent sur une livraison différente de la précédente</td>
+<code>/imperatrice:demarrer</code> (installer la méthode dans un projet), <code>/imperatrice:brief</code> (Abstraction, porte n° 1), <code>/imperatrice:mission</code> (staffing, porte n° 2), <code>/imperatrice:boucle</code> (OODA, porte n° 3), <code>/imperatrice:bilan</code> (PDCA) ; <code>boucle</code> et <code>bilan</code> se closent sur une livraison différente de la précédente ; <code>/imperatrice:kanban</code> (hors livre) montre le kanban en une page</td>
 </tr>
 <tr class="even">
 <td><strong>La méthode</strong></td>
@@ -178,6 +179,7 @@
 <li>
 <strong><code>/imperatrice:bilan</code></strong>, à chaque jalon : retour à l’Abstraction ; si le cap change, on repasse par <code>/brief</code> ou <code>/mission</code>.</li>
 </ol>
+<p><code>/imperatrice:kanban</code> n’est pas une étape non plus (commande hors livre) : elle montre <code>pilotage/kanban.md</code> en une page (ce qui attend le pilote, en cours, ensuite ; le reste replié). Elle demande l’accord avant la première mise en ligne, la page reste privée, et <code>/mission</code>, <code>/boucle</code> et <code>/bilan</code> la mettent ensuite à jour. Sans outil de pages en ligne, elle écrit une page locale.</p>
 <p><code>/imperatrice:methode</code> n’est pas une étape : c’est le texte de référence, à lire en cas de doute.</p>
 </div>
 <div class="section level2">
@@ -216,18 +218,22 @@
 <td><code>pilotage/kanban.md</code></td>
 </tr>
 <tr class="even">
+<td>L’adresse de la page du kanban (hors livre)</td>
+<td><code>pilotage/kanban-page.json</code></td>
+</tr>
+<tr class="odd">
 <td>La mémoire, en ajout seul</td>
 <td><code>pilotage/journal.md</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>La commande de tests</td>
 <td><code>.claude/test-command</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>La commande courte du hook (facultative)</td>
 <td><code>.claude/test-command-hook</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Le rôle de l’orchestrateur et les règles métier</td>
 <td><code>CLAUDE.md</code></td>
 </tr>
@@ -277,6 +283,7 @@
 </ul>
 <p>Dans un projet déjà démarré, les gabarits ne sont pas recopiés : ajouter à la main les nouvelles rubriques de <code>pilotage/equipe.md</code>. Le garde-fou, lui, s’applique dès la mise à jour, sur le plafond déjà écrit.</p>
 <p>Le garde-fou compte <strong>toutes</strong> les PR ouvertes du dépôt hors brouillon, PR de pilotage comprises. Il ne lit le plafond que si la ligne de <code>pilotage/equipe.md</code> est écrite telle quelle, gras compris : <code>- **PR ouvertes en même temps, au plus :** 3</code>. Un plafond écrit autrement n’est pas câblé.</p>
+<p><strong>Ce que change la 1.6.0 — la page du kanban</strong> (mission 385, hors livre). Nouvelle commande <code>/imperatrice:kanban</code> (script Python sans dépendance, gabarit HTML). Aucune carte ne disparaît : le compte de la page est comparé à celui du fichier, un écart arrête la fabrication. Les cinq colonnes et le gabarit de kanban ne changent pas.</p>
 <p><strong>Note de la 1.5.1 — plus de fenêtre au lancement</strong> (mission 360). Un <code>SIGTERM</code>, <code>SIGINT</code> ou <code>SIGHUP</code> reçu par le hook pendant qu’il lançait la suite pouvait la laisser orpheline. Les gestionnaires sont maintenant posés avant le lancement. Rien d’autre ne change.</p>
 <p><strong>Note de la 1.5.0 — une commande de tests rapide pour le hook</strong> (mission 358). Quand la suite complète dépasse 630 s, le hook ne peut jamais conclure. Le projet peut alors écrire une commande courte dans <code>.claude/test-command-hook</code> : le hook la lance à la place de <code>.claude/test-command</code>. Absent ou vide, rien ne change.</p>
 <ul>

@@ -34,15 +34,15 @@ rênes, la décision et l’effort.**
 
 ## Les sources de vérité
 
-| Information                                         | Source unique                                              |
-|-----------------------------------------------------|------------------------------------------------------------|
-| La méthode, les agents, les commandes, les gabarits | plugin `imperatrice`                                       |
-| Ce qu’on construit, pour qui                        | `docs/brief.md` puis `docs/spec.md`                        |
-| Les décisions d’architecture                        | `docs/adr/NNNN-titre.md`                                   |
-| L’équipe validée, le plafond humain, la délégation  | `pilotage/equipe.md`                                       |
-| Les missions                                        | `pilotage/missions/NNN-titre.md`                           |
-| L’avancement                                        | `pilotage/kanban.md`                                       |
-| La mémoire du projet                                | `pilotage/journal.md` — **ajout seul, on n’efface jamais** |
+| Information                                         | Source unique                                                                                              |
+|-----------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| La méthode, les agents, les commandes, les gabarits | plugin `imperatrice`                                                                                       |
+| Ce qu’on construit, pour qui                        | `docs/brief.md` puis `docs/spec.md`                                                                        |
+| Les décisions d’architecture                        | `docs/adr/NNNN-titre.md`                                                                                   |
+| L’équipe validée, le plafond humain, la délégation  | `pilotage/equipe.md`                                                                                       |
+| Les missions                                        | `pilotage/missions/NNN-titre.md`                                                                           |
+| L’avancement                                        | `pilotage/kanban.md` (page : `/imperatrice:kanban`, hors livre ; adresse dans `pilotage/kanban-page.json`) |
+| La mémoire du projet                                | `pilotage/journal.md` — **ajout seul, on n’efface jamais**                                                 |
 
 Un lien plutôt qu’une copie. Si une information existe à deux endroits,
 l’un des deux est faux.

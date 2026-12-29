@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">imperatrice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,7 @@
     <li><a class="dropdown-item" href="../articles/mission.html">/mission — un Homme, une mission, des moyens</a></li>
     <li><a class="dropdown-item" href="../articles/boucle.html">/boucle — observer, s'orienter, décider, agir</a></li>
     <li><a class="dropdown-item" href="../articles/bilan.html">/bilan — faire tourner la grande boucle</a></li>
+    <li><a class="dropdown-item" href="../articles/kanban.html">/kanban — voir où l'on en est</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -254,7 +255,10 @@ que la livraison du dernier bilan. Si le bilan ne trouve rien de plus,
 il livre sa mauvaise nouvelle : dis-la en quatre temps, avec ce qu’elle
 nous apprend. Après la réponse de Pascal, ajoute une ligne
 <code>bilan du AAAA-MM-JJ</code> à cette rubrique : la livraison
-retenue, ou la mauvaise nouvelle et ce qu’elle nous apprend. Ajouter une
+retenue, ou la mauvaise nouvelle et ce qu’elle nous apprend. Si
+<code>pilotage/kanban-page.json</code> contient une <code>url</code>,
+remets la page à jour (skill <code>imperatrice:kanban</code>, hors
+livre) ; un échec ne bloque rien et se dit en une phrase. Ajouter une
 inscription à <code>pilotage/journal.md</code> et mettre à jour
 <code>pilotage/equipe.md</code> après validation.</p>
 <hr>
