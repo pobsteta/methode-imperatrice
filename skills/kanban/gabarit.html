@@ -23,6 +23,8 @@ input,select{font:16px Archivo,Arial,sans-serif;width:100%;height:44px;padding:0
 :focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
 .bord{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start}
 section{border-top:8px solid var(--ink);padding-top:12px}
+/* plus de trois cartes : la colonne défile, sur une seule file */
+#attend.defile,#encours.defile,#ensuite.defile{display:block;overflow-y:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--gris) transparent;border-bottom:1px solid var(--gris);padding:0 8px 0 6px;margin-left:-6px}
 .atoi{border-color:var(--plein)}.atoi h2,.atoi .nb{color:var(--rouge)}
 .tete{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
 .nb{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -112,10 +114,31 @@ const carte = (c, col) => {
     (c.g ? '<span class="groupe">' + e(c.g) + '</span>' : '') + '</div><h3>' + e(c.t) + '</h3>' + (direct ? '<p>' + e(c.d) + '</p>' : '') + etat(c, col) + plus + '</article>';
 };
 const filtre = () => $('projet').value || $('mot').value.trim();
+// Trois cartes entières visibles dans les colonnes actives : la hauteur est celle des trois premières.
+const NOMS = {attend: 'h-atoi', encours: 'h-encours', ensuite: 'h-planifie'};
+const trois = b => [...b.querySelectorAll(':scope > article')].slice(0, 3);
+const hauteur = b => {
+  if (!b.classList.contains('defile')) return;
+  const haut = b.getBoundingClientRect().top - b.scrollTop;
+  b.style.maxHeight = Math.ceil(Math.max(...trois(b).map(x => x.getBoundingClientRect().bottom)) - haut) + b.offsetHeight - b.clientHeight + 'px';
+};
+// suit le « Détail » ouvert, la largeur de la fenêtre et la police chargée
+const taille = new ResizeObserver(cartes => new Set(cartes.map(x => x.target.parentElement)).forEach(b => b && hauteur(b)));
+const ascenseur = id => {
+  const b = $(id), oui = b.querySelectorAll(':scope > article').length > 3;
+  b.classList.toggle('defile', oui);
+  b.style.maxHeight = '';
+  for (const [a, v] of [['tabindex', '0'], ['role', 'region'], ['aria-labelledby', NOMS[id]]]) oui ? b.setAttribute(a, v) : b.removeAttribute(a);
+  if (!oui) return;
+  b.scrollTop = 0;
+  hauteur(b);
+  trois(b).forEach(x => taille.observe(x));
+};
 const colonne = (id, liste) => {
   const l = liste.filter(garde);
   $('n-' + id).textContent = l.length;
   $(id).innerHTML = l.map(c => carte(c, id)).join('') || '<p class="vide">' + (filtre() ? 'Rien ici avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
+  if (id in NOMS) ascenseur(id);
 };
 const dessineFinies = () => {
   const l = D.finies.filter(garde);
@@ -129,6 +152,7 @@ const dessineFinies = () => {
     (l.length > montre ? '<button type="button" id="plus">Montrer 50 de plus</button>' : '') : '<p class="vide">' + (filtre() ? 'Aucune mission terminée avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
 };
 const dessine = () => {
+  taille.disconnect();
   ['attend', 'encours', 'ensuite', 'idees', 'abandon'].forEach(id => colonne(id, D[id]));
   D.autres.forEach((x, i) => colonne('autre' + i, x.cartes));
   dessineFinies();
