@@ -50,7 +50,7 @@ button{font:600 16px Archivo,Arial,sans-serif;height:44px;padding:0 18px;margin:
 footer{margin:40px 0 48px;padding-top:12px;border-top:1px solid var(--trait);font-size:14px;color:var(--gris)}
 @media(min-width:621px) and (max-width:980px){#attend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}}
 @media(max-width:980px){.bord{grid-template-columns:repeat(2,minmax(0,1fr))}.atoi{grid-column:1/-1}}
-@media(max-width:620px){.bord{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.bord{grid-template-columns:minmax(0,1fr)}.h{display:none}form{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -71,7 +71,7 @@ footer{margin:40px 0 48px;padding-top:12px;border-top:1px solid var(--trait);fon
 </div>
 <div class="bord autres" id="autres"></div>
 <div class="bas">
-<details id="d-finies"><summary>Terminées <span id="n-finies"></span></summary><div id="finies"></div></details>
+<details id="d-finies" open><summary>Terminées <span id="n-finies"></span></summary><div id="finies"></div></details>
 <details id="d-idees"><summary>Idées, sans fiche ni date <span id="n-idees"></span></summary><div id="idees"></div></details>
 <details id="d-abandon"><summary>Abandonnées <span id="n-abandon"></span></summary><div id="abandon"></div></details>
 </div>
@@ -96,8 +96,11 @@ const etat = (c, col) => {
   let s = '';
   if (col === 'ensuite' && reste.length) s = '<span class="etat">Attend la ' + reste.map(e).join(' et la ') + '</span>';
   else if (col === 'ensuite' && c.a.length) s = '<span class="etat">Peut partir</span>';
+  else if (col === 'attend' && c.le) s = 'Depuis le ' + e(c.le);
+  else if (col === 'attend' && c.cycle) s = 'Depuis le cycle ' + e(c.cycle);
   
-  return s ? '<p>' + s + '</p>' : '';
+  const r = [s, c.max ? 'Plafond ' + e(c.max) + ' $' : ''].filter(Boolean).join(' · ');
+  return r ? '<p>' + r + '</p>' : '';
 };
 const carte = (c, col) => {
   const direct = col === 'attend' && c.d && c.d.length < 260;
@@ -107,19 +110,22 @@ const carte = (c, col) => {
   return '<article><div>' + (c.n ? '<span class="num">' + e(c.n) + '</span>' : '') + (plusieurs && c.p ? '<span class="proj">' + e(c.p) + '</span>' : '') +
     (c.g ? '<span class="groupe">' + e(c.g) + '</span>' : '') + '</div><h3>' + e(c.t) + '</h3>' + (direct ? '<p>' + e(c.d) + '</p>' : '') + etat(c, col) + plus + '</article>';
 };
+const filtre = () => $('projet').value || $('mot').value.trim();
 const colonne = (id, liste) => {
   const l = liste.filter(garde);
   $('n-' + id).textContent = l.length;
-  $(id).innerHTML = l.map(c => carte(c, id)).join('') || '<p class="vide">Rien ici avec ce filtre.</p>';
+  $(id).innerHTML = l.map(c => carte(c, id)).join('') || '<p class="vide">' + (filtre() ? 'Rien ici avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
 };
 const dessineFinies = () => {
   const l = D.finies.filter(garde);
   $('n-finies').textContent = l.length;
-  $('finies').innerHTML = l.length ? '<table><thead><tr><th>N°</th>' + (plusieurs ? '<th>Projet</th>' : '') + '<th>Mission</th></tr></thead><tbody>' +
+  const fin = D.finies.some(c => c.le), cout = D.finies.some(c => c.cout);
+  $('finies').innerHTML = l.length ? '<table><thead><tr><th>N°</th>' + (plusieurs ? '<th>Projet</th>' : '') + '<th>Mission</th>' + (fin ? '<th class="h">Fin</th>' : '') + (cout ? '<th class="h">Coût</th>' : '') + '</tr></thead><tbody>' +
     l.slice(0, montre).map(c => '<tr><td>' + e(c.n || '–') + '</td>' + (plusieurs ? '<td>' + e(c.p) + '</td>' : '') +
     '<td>' + (c.f ? '<a href="' + e(c.f) + '">' + e(c.t) + '</a>' : e(c.t)) + (c.d || c.s.length ? '<details><summary>Détail</summary>' +
-    [c.d, ...c.s].filter(Boolean).map(x => '<p>' + e(x) + '</p>').join('') + '</details>' : '') + '</td></tr>').join('') + '</tbody></table>' +
-    (l.length > montre ? '<button type="button" id="plus">Montrer 50 de plus</button>' : '') : '<p class="vide">Aucune mission terminée avec ce filtre.</p>';
+    [c.d, ...c.s].filter(Boolean).map(x => '<p>' + e(x) + '</p>').join('') + '</details>' : '') + '</td>' + (fin ? '<td class="d h">' + e(c.le) + '</td>' : '') +
+    (cout ? '<td class="d h">' + (c.cout ? e(c.cout) + ' $' : '') + '</td>' : '') + '</tr>').join('') + '</tbody></table>' +
+    (l.length > montre ? '<button type="button" id="plus">Montrer 50 de plus</button>' : '') : '<p class="vide">' + (filtre() ? 'Aucune mission terminée avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
 };
 const dessine = () => {
   ['attend', 'encours', 'ensuite', 'idees', 'abandon'].forEach(id => colonne(id, D[id]));

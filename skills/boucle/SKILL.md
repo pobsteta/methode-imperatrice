@@ -127,4 +127,4 @@ la précédente, avec N le dernier cycle que l'étape 7 vient d'augmenter : la l
 retenue, ou la mauvaise nouvelle et ce qu'elle nous apprend.
 
 **La page du kanban** : après chaque changement du kanban (étape 7, puis cette ligne),
-si `pilotage/kanban-page.json` existe, remets la page à jour (skill `imperatrice:kanban`, hors livre) ; un échec ne bloque rien et se dit en une phrase.
+si `pilotage/kanban-page.json` contient une `url`, remets la page à jour (skill `imperatrice:kanban`, hors livre) ; un échec ne bloque rien et se dit en une phrase.

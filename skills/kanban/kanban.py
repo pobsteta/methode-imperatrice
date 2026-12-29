@@ -17,40 +17,25 @@ import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 ICI = Path(__file__).resolve().parent
-PUCE = re.compile(r"(?:[-*+]|\d{1,2}[.)])[ \t]+")
+PUCE = re.compile(r"(?:(?:[-*+–]|\d{1,3}[.)])[ \t]+|•[ \t]*)")
+NUMEROTEE = re.compile(r"(?:\(en attente[^)]*\)\s*)?\**\[\d{3}\w*-")  # « [012-titre » : une carte, même indentée
+DATE = re.compile(r"(\d{4})-(\d\d)-(\d\d)")
 SEPARATEUR = re.compile(r" (?:·|—) ")
 META = re.compile(r"(lancée?s?|en cours|fusionnée|terminée|validée|brief validé|depuis |dépend de|après |dès |avant |"
-                  r"échéance|PR |versée|journal |état|#\d|v?20\d\d|\d+(,\d+)? \$)", re.I)
+                  r"échéance|en attente|PR |versée|journal |état|#\d|v?20\d\d|\d+(,\d+)? \$)", re.I)
 # Colonnes connues, sous leurs différents noms. Toute autre colonne est montrée sous le sien.
 COLONNES = {"bac à sable": "idees", "idées": "idees", "validé": "valide", "planifié": "planifie",
             "en cours": "encours", "terminé": "finies", "terminées": "finies", "fait": "finies",
-            "abandonné": "abandon", "abandonnées": "abandon"}
-HORS_CARTES = ("livraisons",)
+            "abandonné": "abandon", "abandonnées": "abandon", "abandonnés": "abandon", "validés": "valide",
+            "planifiés": "planifie", "terminés": "finies"}
+HORS_CARTES = "livraisons"  # ce titre exact ; « Livraisons à faire » est une colonne
 
 
 class Erreur(Exception):
     pass
-
-
-def lignes_utiles(texte):
-    """Les lignes hors blocs de code et hors commentaires HTML. Un bloc non fermé arrête tout."""
-    bloc = commentaire = False
-    for ligne in texte.split("\n"):
-        nue = ligne.strip()
-        if commentaire:
-            commentaire = "-->" not in nue
-        elif nue.startswith("```"):
-            bloc = not bloc
-        elif bloc:
-            continue
-        elif nue.startswith("<!--"):
-            commentaire = "-->" not in nue
-        else:
-            yield ligne.rstrip()
-    if bloc or commentaire:
-        raise Erreur("kanban.md : un bloc de code ou un commentaire n'est pas fermé ; des cartes seraient cachées.")
 
 
 def modele(corps):
@@ -58,44 +43,125 @@ def modele(corps):
     return re.match(r"\**\[?NNN-titre\b", corps) is not None
 
 
+def nom_colonne(titre):
+    return re.sub(r"\s*\(\d+\)\s*$", "", titre.replace("*", "")).strip(" #:")
+
+
 def compter(texte):
-    """Compte des cartes du fichier, fait à part de la lecture, pour la contrôler."""
-    total, colonne, ouverte = 0, None, False
-    for ligne in lignes_utiles(texte):
-        if ligne.startswith("## "):
-            colonne, ouverte = ligne[3:].strip(), False
-        elif ligne.startswith("#") or re.fullmatch(r"\*\*[^*]+\*\*", ligne):
-            ouverte = False
-        elif colonne and not colonne.lower().startswith(HORS_CARTES):
-            puce = PUCE.match(ligne.lstrip())
-            if puce and (not ligne[0].isspace() or not ouverte):
-                ouverte = True
-                total += not modele(ligne.lstrip()[puce.end():])
-    return total
+    """Numéros des lignes qui sont à coup sûr des cartes.
+
+    Contrôle de lire(), écrit à part avec ses propres règles : toute ligne rendue ici doit
+    être devenue une carte. Ne pas factoriser les deux.
+    """
+    vues, colonne, cloture, commentaire = [], None, "", False
+    for n, ligne in enumerate(texte.split("\n"), 1):
+        s = ligne.strip()
+        if commentaire:
+            commentaire = "-->" not in s
+        elif cloture:
+            if s.startswith(cloture) and not s.strip(cloture[0]):
+                cloture = ""
+        elif re.match(r"`{3,}[^`]*$|~{3,}", s):
+            cloture = s[:len(s) - len(s.lstrip(s[0]))]
+        elif s.startswith("<!--"):
+            commentaire = "-->" not in s
+        elif re.match(r" {0,3}##(?!#)", ligne):
+            colonne = s[2:].replace("*", "").strip().lower()
+        elif colonne is None or not re.fullmatch(r"livraisons( *\(\d+\))?", colonne):
+            numerotee = re.match(r"(?:(?:[-*+–•]|\d{1,3}[.)])\s*|\|\s*)(?:\(en attente[^)]*\)\s*)?\**\[\d{3}\w*-", s)
+            puce = colonne is not None and re.match(r"(?:(?:[-+–]|\*(?!\s*\*)|\d{1,3}[.)])\s+|•)(?!\**\[?NNN-titre)", ligne)
+            if numerotee or (puce and not re.fullmatch(r"([-*_] *){3,}", s)):
+                vues.append(n)
+    return vues
 
 
 def lire(texte):
-    """[(colonne, [(tête, suite, groupe)])] ; les lignes indentées complètent la carte au-dessus."""
-    colonnes, cartes, groupe, carte = [], None, "", None
-    for ligne in lignes_utiles(texte):
-        nue = ligne.strip()
-        if ligne.startswith("## "):
-            nom, groupe, carte = ligne[3:].strip(), "", None
-            cartes = None if nom.lower().startswith(HORS_CARTES) else []
-            if cartes is not None:
-                colonnes.append((nom, cartes))
-        elif ligne.startswith("#") or re.fullmatch(r"\*\*[^*]+\*\*", ligne):
-            groupe, carte = nue.strip("#* "), None
-        elif cartes is None or not nue:
+    """([(colonne, [carte])], avis). Une carte : {ligne, tete, suite, groupe}.
+
+    Toute ligne non vide sous une colonne va à une carte, est une note (italique, citation,
+    trait, commentaire), ou est signalée dans les avis avec son numéro.
+    """
+    colonnes, avis, cartes, carte, hors = [], [], None, None, False
+    groupe, cloture, commentaire, note, base, ouvert = "", "", False, False, 0, 0
+
+    def signaler(n, motif):
+        avis.append(f"ligne {n} : {motif}")
+
+    lignes = texte.split("\n")
+    for n, brute in enumerate(lignes, 1):
+        nue = brute.strip()
+        indent = len(brute) - len(brute.lstrip())
+        if commentaire:
+            commentaire = "-->" not in nue
             continue
-        elif PUCE.match(nue) and (not ligne[0].isspace() or carte is None):
-            corps = nue[PUCE.match(nue).end():]
-            carte = [corps, [], groupe]
-            if not modele(corps):
-                cartes.append(carte)
-        elif carte and (ligne[0].isspace() or not nue.startswith("_")):
-            carte[1].append(nue)
-    return colonnes
+        if cloture:
+            if nue.startswith(cloture) and not nue.strip(cloture[0]):
+                cloture = ""
+            elif carte and indent > base:
+                carte["suite"].append(nue)
+            continue
+        m = re.match(r"(`{3,})[^`]*$|(~{3,})", nue)
+        if m:
+            cloture, ouvert = m.group(1) or m.group(2), n
+            if cartes is not None and not (carte and indent > base):
+                signaler(n, "bloc de code sous une colonne, son contenu n'est pas lu")
+            continue
+        if nue.startswith("<!--"):
+            commentaire, ouvert = "-->" not in nue, n
+            continue
+        if not nue:
+            note = False
+            continue
+        titre = re.match(r" {0,3}##(?!#)\s*(.*)", brute)
+        if titre:
+            nom, groupe, carte, note = nom_colonne(titre.group(1)), "", None, False
+            hors = nom.lower() == HORS_CARTES
+            cartes = None if hors else []
+            if not hors:
+                colonnes.append((nom, cartes))
+            continue
+        if hors:
+            continue
+        puce = PUCE.match(nue)
+        if re.fullmatch(r"([-*_] *){3,}", nue):
+            carte, note = None, False
+            continue
+        if cartes is None:  # avant la première colonne
+            if puce and not modele(nue[puce.end():]):
+                signaler(n, "puce avant la première colonne, non montrée")
+            continue
+        if re.match(r"(#{3,6}|#)\s", brute) or re.fullmatch(r"\*\*[^*]+\*\*", brute.rstrip()):
+            groupe, carte, note = nue.strip("#* "), None, False
+            continue
+        if nue.startswith("|"):
+            suivante = lignes[n].strip() if n < len(lignes) else ""
+            separateur = r"\|[ :|-]*-[ :|-]*"
+            if not re.fullmatch(separateur, nue) and not re.fullmatch(separateur, suivante):
+                cellules = [x.strip() for x in nue.strip("|").split("|") if x.strip()]
+                if cellules:
+                    cartes.append({"ligne": n, "tete": " · ".join(cellules), "suite": [], "groupe": groupe})
+            carte, note = None, False
+            continue
+        if puce:
+            corps = nue[puce.end():]
+            numerotee = NUMEROTEE.match(corps)
+            if carte is None or indent <= base or numerotee:
+                if carte is None or indent <= base:
+                    base = indent
+                carte, note = {"ligne": n, "tete": corps, "suite": [], "groupe": groupe}, False
+                if not modele(corps):
+                    cartes.append(carte)
+                continue
+        if carte and (indent > base or not (note or nue.startswith(("_", ">", "*")))):
+            carte["suite"].append(nue)
+        elif note or re.match(r"_|>|\*(?![*\s])", nue):
+            carte, note = None, True
+        else:
+            signaler(n, "texte rattaché à aucune carte : " + nue[:60])
+    if cloture or commentaire:
+        raise Erreur(f"kanban.md : le bloc de code ou le commentaire ouvert ligne {ouvert} n'est pas fermé ; "
+                     "des cartes seraient cachées.")
+    return colonnes, avis
 
 
 def sans_markdown(t):
@@ -126,25 +192,70 @@ def classer(colonne, tete, suite, groupe, nom):
     bloc = COLONNES.get(colonne.lower(), "autre")
     if bloc not in ("valide", "planifie"):
         return bloc
-    qui = r"(?:" + re.escape(nom) + r"|" if nom else r"(?:"
-    qui += r"ta décision|une décision|la décision|décision|essai|l'essai|un essai|ton essai)"
-    attente = (r"\b(en attente (de|d')\s*" + qui + r"|attend " + qui + r"|à décider|à essayer|à trancher par"
-               + (r"|reste à " + re.escape(nom) if nom else "") + r")"
-               + (r"|^(?:\[[^\]]*\]\s*)?\**Essais de " + re.escape(nom) if nom else ""))
-    homme = r"(?im)^[-*+ ]*Homme\s*:\s*\**(à décider" + (r"|" + re.escape(nom) + r"\b" if nom else "") + r")"
-    etats = [x for x in suite if re.match(r"(?i)[-*+ ]*\**(état|statut|lancée?)\b", x)]
-    if (re.search(attente, "\n".join([tete, *etats]), re.I) or re.match(r"(?i)à (décider|essayer)\b", groupe)
-            or re.search(homme, "\n".join(suite))):
+    moi = re.escape(nom) if nom else None
+    # Sans pilote connu, « en attente de Marie » compte : un nom propre suffit.
+    qui = (r"(?:(?i:" + moi + r")|" if moi else r"(?:[A-ZÀ-Ý][\w-]+|") + r"(?i:ta décision|décision|essai))"
+    attente = (r"(?i:\ben attente (?:de |d'|d’))(?i:(?:(?:la |une |un |l'|l’|ton |ta )?"
+               r"(?:validation|accord|avis|décision|feu vert|réponse|essai) (?:de |d'|d’))?)"
+               r"(?i:la |une |un |l'|l’|ton |ta )?" + qui)
+    texte = sans_markdown(tete)
+    etats = [x for x in suite if re.match(r"(?i)[-*+ ]*\**(état|statut|lancée?|homme)\b", x)]
+    marques = r"\b(attend (ta|une|la) décision|à décider|à essayer|à trancher par" + (r"|reste à " + moi if moi else "") + r")"
+    if (re.search(attente, sans_markdown("\n".join([tete, *suite])))
+            or re.search(marques, "\n".join([tete, *[x for x in etats if not re.match(r"(?i)\W*homme", x)]]), re.I)
+            or re.match(r"(?i)à (décider|essayer)\b", groupe)):
         return "attend"
-    lancee = r"(?i)(?:^|· |— |\(|, |: )\**(lancée?s?|en cours)\b"
-    if re.search(lancee, tete) or any(re.search(lancee, x) for x in etats):
-        return "encours"
+    lancee = (r"(?i)(?:^|· |— |\(|, |; |: )\**(?:lancée?s?|en cours)\b"
+              r"(?!\s+(?:dès|quand|après|lorsque|une fois|si|avant)\b)")
+    for x in [tete, *etats]:
+        if re.search(lancee, re.sub(r"(?i)dépend de[^·—]*", "", sans_markdown(x))):
+            return "encours"
+    homme = r"(?im)^[-*+ ]*Homme\s*:\s*\**(à décider" + (r"|" + moi + r"\b" if moi else "") + r")"
+    if re.search(homme, "\n".join(suite)):
+        return "attend"
+    if moi:
+        nu = re.sub(r"^(\[[^\]]*\]\s*|\(\d{4}-\d\d-\d\d\)\s*|\d{3}\w*(?:-[\w-]+)?\s*[·—:]?\s*)+", "", texte)
+        agit = (r"(?i)^(?:" + moi + r"(?:\s*[,:]|\s+(?:puis|et)\b)|Essais de " + moi
+                + r"\b|[\w' -]{1,30}\b(?:puis|et) " + moi + r"\s*[,:])")
+        if any(re.search(agit, x) for x in [nu, *SEPARATEUR.split(nu)[:2]]):
+            return "attend"
     return "ensuite"
 
 
+def jour(texte):
+    return DATE.sub(r"\3/\2/\1", texte) if texte else None
+
+
+def mesures(tout):
+    """Plafond, coût, date de fin et ancienneté, quand la carte les donne."""
+    def lu(motif, ou=tout):
+        m = re.search(motif, ou, re.I)
+        return next((x for x in m.groups() if x), None) if m else None
+
+    fin = re.search(r"(?i)\b(?:fusionnée?|terminée?|livrée?)\b[^·\n]{0,80}?(\d{4}-\d\d-\d\d)", tout)
+    montant = r"(\d+(?:,\d+)?) \$"
+    plafond = lu(r"plafond\s*(?:de |:)?\s*" + montant + r"|" + montant + r" (?:au plus|au maximum)")
+    cout = lu(r"co[uû]t(?:é)?\s*:?\s*" + montant)
+    if not cout and fin:
+        cout = lu(montant + r"(?! au (?:plus|maximum))", tout[fin.start():])
+    return {"max": plafond, "cout": cout, "fin": fin.group(1) if fin else None,
+            "depuis": lu(r"depuis le (\d{4}-\d\d-\d\d)"), "cycle": lu(r"depuis le cycle (\d+)")}
+
+
+def dependances(textes):
+    un = r"(?:(?:la |les )?(?:missions? )?\d{3}(?:bis|ter|quater)?\b(?:-[\w-]+)?(?:\s*\([^)]*\))?)"
+    motif = r"(?i)\bdépend de(?:s| la| :)?\s*:?\s*(" + un + r"(?:\s*(?:[,;+/]|et\b|puis\b)?\s*" + un + r")*)"
+    trouve = []
+    for x in textes:
+        for m in re.finditer(motif, x):
+            trouve += re.findall(r"\b\d{3}(?:bis|ter|quater)?\b", re.sub(r"\([^)]*\)", "", m.group(1)))
+    return list(dict.fromkeys(trouve))
+
+
 def carte(tete, suite, groupe):
-    """Une puce du kanban : numéro, titre, champs, détail, dépendances, fiche."""
-    corps = re.sub(r"^\(en attente de [^)]*\)\s*", "", tete)
+    """Une carte du kanban : numéro, titre, champs, détail, mesures, dépendances, fiche."""
+    mention = re.match(r"\((en attente [^)]*)\)\s*", tete)
+    corps = tete[mention.end():] if mention else tete
     numero = slug = fiche = None
     lien = re.match(r"\**\[([^\]]*)\](?:\(([^)]*)\))?\**\s*", corps)
     if lien:
@@ -159,7 +270,7 @@ def carte(tete, suite, groupe):
         if m:
             numero, corps = m.group(1), corps[m.end():]
     if not fiche:
-        m = re.search(r"\]\((missions/[^)\s]+)\)", tete)
+        m = re.search(r"\]\((missions/[^)\s]+)\)", " ".join([tete, *suite]))
         fiche = m.group(1) if m else None
     role = re.match(r"`[\w-]+`(?: \([^)]*\))?\s*(?:·|—)\s*", corps)  # « `dev` · titre » : l'agent n'est pas le titre
     if role:
@@ -168,21 +279,26 @@ def carte(tete, suite, groupe):
     if date:
         corps = corps[date.end():]
     champs = [c for c in (sans_markdown(x).strip(" ·—:") for x in SEPARATEUR.split(" " + corps)) if c]
-    titre = next((c for c in champs if not META.match(c)), "")
-    if titre:
-        champs.remove(titre)
+    # « (À ficher) » seul n'est pas un titre ; devant un texte, il reste dans le détail.
+    utile = [re.sub(r"^\([^()]*\)[\s:]*", "", c) for c in champs]
+    i = next((i for i, c in enumerate(utile) if c and not META.match(c) and c.lower() != "fiche"), None)
+    titre = ""
+    if i is not None:
+        titre, mentionne = utile[i], champs[i][:len(champs[i]) - len(utile[i])].strip(" :")
+        champs[i:i + 1] = [mentionne] if mentionne else []
     if slug and (not titre or titre.isdigit()):
         titre = slug.replace("-", " ") + (" (" + titre + ")" if titre else "")
-    titre = titre or (champs.pop(0) if champs and not numero else "") or ("Mission " + numero if numero else "Carte")
-    texte = " · ".join(champs + ([date.group(1)] if date else []))
-    detail = [sans_markdown(PUCE.sub("", x, count=1) if PUCE.match(x) else x) for x in suite]
-    attend = []
-    for x in [*champs, *detail]:
-        m = re.search(r"(?i)\bdépend de(?: la| :)?\s*:?\s*([^·.;]*)", x)
-        if m:
-            attend += re.findall(r"\b\d{3}(?:bis|ter|quater)?\b", re.sub(r"#\d+", "", m.group(1)))
+    if not titre and fiche:
+        titre = re.sub(r"^\d{3}\w*-", "", fiche.rsplit("/", 1)[-1].removesuffix(".md")).replace("-", " ")
+    titre = titre or ("Mission " + numero if numero else champs.pop(0) if champs else "Carte")
+    detail = [sans_markdown(x[PUCE.match(x).end():] if PUCE.match(x) else x) for x in suite]
+    attend = dependances([sans_markdown(corps), *detail])
+    m = mesures(sans_markdown("\n".join([tete, *suite])))
+    depuis = m["depuis"] or (date.group(1) if date else None)
+    texte = " · ".join(([mention.group(1)] if mention else []) + champs + ([jour(date.group(1))] if date else []))
     return {"n": numero, "p": "", "t": titre, "d": texte, "s": detail, "g": sans_markdown(groupe),
-            "a": list(dict.fromkeys(attend)), "fiche": fiche, "tete": sans_markdown(tete)}
+            "a": attend, "fiche": fiche, "tete": sans_markdown(tete), "max": m["max"], "cout": m["cout"],
+            "fin": m["fin"], "depuis": depuis, "cycle": m["cycle"]}
 
 
 def projets(texte, cartes, declares):
@@ -210,6 +326,9 @@ def projets(texte, cartes, declares):
             reste = [x for x in c["d"].split(" · ") if x]
             c["t"] = next((x for x in reste if not META.match(x)), c["t"])
         c["d"] = " · ".join(x for x in c["d"].split(" · ") if x and x not in (trouve, c["t"]))
+        date = re.match(r"\((\d{4}-\d\d-\d\d)\)\s*", c["t"])  # la date n'est pas le titre
+        if date:
+            c["t"], c["depuis"] = c["t"][date.end():], c["depuis"] or date.group(1)
 
 
 def git(racine, *args):
@@ -237,7 +356,7 @@ def construire(racine):
     if not source.is_file():
         raise Erreur(f"{source} est absent. Posez-le avec /imperatrice:demarrer.")
     texte = source.read_text(encoding="utf-8-sig")
-    colonnes = lire(texte)
+    colonnes, avis = lire(texte)
     if not colonnes:
         raise Erreur("kanban.md n'a aucune colonne (titre « ## ») : rien à montrer.")
     nom = pilote(racine)
@@ -245,9 +364,11 @@ def construire(racine):
     autres = {}
     cartes = []
     for colonne, liste in colonnes:
-        for tete, suite, groupe in liste:
+        for brute in liste:
+            tete, suite, groupe = brute["tete"], brute["suite"], brute["groupe"]
             c = carte(tete, suite, groupe)
             bloc = classer(colonne, tete, suite, groupe, nom)
+            c["bloc"] = bloc
             (autres.setdefault(colonne, []) if bloc == "autre" else blocs[bloc]).append(c)
             cartes.append(c)
     try:
@@ -256,8 +377,21 @@ def construire(racine):
     except (OSError, ValueError, AttributeError, TypeError):
         declares = []
     projets(texte, cartes, declares)
+    for c in cartes:
+        fin = c.pop("fin")
+        c["le"] = jour(fin if c["bloc"] == "finies" else c["depuis"])  # fin, ou depuis quand elle attend
+        if c.pop("bloc") == "attend":  # la page le dit déjà : date, plafond, « Attend <pilote> »
+            redites = r"\d+(?:,\d+)? \$ au plus" + (r"|en attente de " + re.escape(nom) if nom else "")
+            c["d"] = " · ".join(x for x in c["d"].split(" · ")
+                                if x != c["le"] and not re.fullmatch(redites, x, re.I))
+        del c["depuis"]
     liens(racine, cartes)
-    attendu = compter(texte)
+    lues = {x["ligne"] for _, liste in colonnes for x in liste}
+    perdues = [n for n in compter(texte) if n not in lues]
+    if perdues:
+        raise Erreur("carte perdue à la lecture, ligne " + ", ligne ".join(map(str, perdues[:10]))
+                     + " de kanban.md. Page non fabriquée.")
+    attendu = len(lues)
     montre = sum(map(len, blocs.values())) + sum(map(len, autres.values()))
     if montre != attendu:
         raise Erreur(f"écart : {attendu} cartes dans kanban.md, {montre} dans la page. Page non fabriquée.")
@@ -266,10 +400,13 @@ def construire(racine):
     titre = sans_markdown(m.group(1)) if m else ""
     if not titre or titre == "NOM":
         titre = Path(git(racine, "rev-parse", "--path-format=absolute", "--git-common-dir") or racine / ".git").parent.name
-    maintenant = datetime.now()
+    try:
+        maintenant, zone = datetime.now(ZoneInfo("Europe/Paris")), ", heure de Paris"
+    except ZoneInfoNotFoundError:  # système sans base des fuseaux
+        maintenant, zone = datetime.now(), ""
     donnees = dict(blocs, autres=[{"nom": n, "cartes": c} for n, c in autres.items() if c],
-                   finis=finies, total=montre, pilote=nom,
-                   vu=f"{maintenant:%d/%m/%Y} à {maintenant.hour} h {maintenant:%M}")
+                   finis=finies, total=montre, pilote=nom, avis=avis,
+                   vu=f"{maintenant:%d/%m/%Y} à {maintenant.hour} h {maintenant:%M}{zone}")
     return donnees, titre
 
 
@@ -278,8 +415,9 @@ def page(donnees, titre):
     # « < » en \u003c : aucun texte de carte ne peut fermer le script ni ouvrir une balise.
     brut = json.dumps(donnees, ensure_ascii=False).replace("<", "\\u003c")
     attend = "Attend " + (donnees["pilote"] or "ta décision")
-    gabarit = gabarit.replace("__TITRE__", html.escape("Kanban " + titre)).replace("__ATTEND__", html.escape(attend))
-    return gabarit.replace("/*DONNEES*/null", brut)
+    valeurs = {"__TITRE__": html.escape("Kanban " + titre), "__ATTEND__": html.escape(attend), "/*DONNEES*/null": brut}
+    # En une seule passe : un titre qui contient un repère n'est pas relu.
+    return re.sub("|".join(map(re.escape, valeurs)), lambda m: valeurs[m.group()], gabarit)
 
 
 def dossier_par_defaut(racine):
@@ -313,6 +451,8 @@ def main(argv=None):
     print(f"Titre : Kanban {titre}")
     print(f"Cartes : {donnees['total']} dans le fichier, {donnees['total']} dans la page ({', '.join(comptes)})")
     print("Projets : " + (", ".join(noms) if noms else "un seul (mention cachée)"))
+    for ligne in donnees["avis"]:
+        print("Avertissement : " + ligne)
     print(f"Page : {sortie / 'index.html'}")
     return 0
 

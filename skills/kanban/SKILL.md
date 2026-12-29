@@ -17,27 +17,32 @@ python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/kanban/kanban.py" --projet "<racine du 
 (le script et son gabarit sont à côté de ce fichier). La sortie donne le titre, le compte des
 cartes par bloc, les projets et le chemin de la page, écrite hors du dépôt. Si le script
 refuse (écart de compte, bloc de code non fermé, kanban absent), dis-le avec son message et
-arrête-toi là : **ne publie pas une page incomplète** et ne contourne pas le contrôle.
+arrête-toi là : **ne publie pas une page incomplète** et ne contourne pas le contrôle. Les
+lignes « Avertissement : ligne N » ne bloquent pas : rapporte-les, ce texte n'est pas sur la page.
 
 ## 2. Mettre en ligne
 
 - **La session n'a pas d'outil de pages en ligne** (outil `Artifact` ou équivalent) : donne
   le chemin complet de `index.html` à ouvrir dans un navigateur. Ce n'est pas une erreur.
   N'écris pas `kanban-page.json`.
-- **`pilotage/kanban-page.json` n'existe pas** (première création) : montre d'abord ce qui
-  serait mis en ligne (titre, nombre de cartes par bloc, projets ; le texte des cartes et
-  leur détail partent avec) et **demande l'accord** de Pascal. Un kanban d'un dépôt privé
-  peut être confidentiel. Sans son oui, rien ne part : donne le chemin de la page locale.
-  Avec son oui : mets `index.html` en ligne, en page privée, puis écris
-  `pilotage/kanban-page.json` :
+- **`pilotage/kanban-page.json` ne contient pas d'`url`** (fichier absent, ou avec seulement
+  `projets`) : c'est la première création. Montre d'abord ce qui serait mis en ligne (titre,
+  nombre de cartes par bloc, projets ; le texte des cartes et leur détail partent avec) et
+  **demande l'accord** de Pascal. Un kanban d'un dépôt privé peut être confidentiel. Sans son
+  oui, rien ne part : donne le chemin de la page locale. Avec son oui : mets `index.html` en
+  ligne, en page privée, puis ajoute l'`url` à `pilotage/kanban-page.json`. Écrire l'`url`
+  garde les autres champs, dont `projets` :
 
   ```json
-  { "url": "<adresse rendue par l'outil>" }
+  { "url": "<adresse rendue par l'outil>", "projets": ["…s'il y était déjà"] }
   ```
 
-- **Le fichier existe** : mets la page à jour **à cette adresse** (paramètre `url` de l'outil),
-  sans redemander. Ne crée jamais une seconde page à sa place : si l'adresse est refusée,
-  dis-le et demande quoi faire.
+  Versionne ce fichier et amène-le sur la branche principale par la voie du projet (PR, jamais
+  de push direct) : sans cela, une autre session créerait une seconde page. Préviens Pascal :
+  si le dépôt est public, l'adresse y sera lisible (la page, elle, reste privée).
+- **`pilotage/kanban-page.json` contient une `url`** : mets la page à jour **à cette adresse**
+  (paramètre `url` de l'outil), sans redemander. Ne crée jamais une seconde page à sa place :
+  si l'adresse est refusée, dis-le et demande quoi faire.
 
 Dis « mise à jour », jamais « publiée » : la page est privée, et c'est son propriétaire qui
 la partage.
@@ -45,13 +50,15 @@ la partage.
 ## Après /mission, /boucle et /bilan
 
 Ces commandes suivent les étapes ci-dessus juste après avoir changé le kanban, **seulement si
-`pilotage/kanban-page.json` existe** ; aucune page n'est créée sans demande. Un échec (script
+`pilotage/kanban-page.json` contient une `url`** ; aucune page n'est créée sans demande. Un échec (script
 ou mise en ligne) ne bloque jamais leur travail : dis-le en une phrase et continue.
 
 ## Ce que la page lit
 
-- **Attend <pilote>** : cartes de Validé et Planifié marquées en attente de décision ou
-  d'essai (« en attente de … », « à décider », « à essayer », « Homme : <pilote> »). Le nom
+- **Attend <pilote>** : cartes de Validé et Planifié marquées en attente de décision, d'accord
+  ou d'essai (« en attente de … », « à décider », « à essayer », « Homme : <pilote> »), ou dont
+  le titre désigne le pilote (« <pilote> : … », « Orchestrateur puis <pilote>, … »). Une carte
+  lancée va dans « En cours », même si « Homme : <pilote> ». Le nom
   du pilote vient d'une ligne `Pilote : Nom` de `pilotage/equipe.md` ou du `CLAUDE.md`, ou de
   « **Nom garde les rênes** » ; à défaut la page dit « Attend ta décision ».
 - **En cours** : la colonne de ce nom, et les cartes de Validé et Planifié marquées « lancée »
