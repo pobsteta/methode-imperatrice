@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Cas de skills/kanban/kanban.py : la page du kanban, sur de petits kanbans fabriqués.
+
+    python3 tests/test_kanban.py
+"""
+import contextlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+RACINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / "skills" / "kanban"))
+import kanban  # noqa: E402
+
+echecs = []
+TMP = Path(tempfile.mkdtemp())
+
+
+def verifier(nom, condition):
+    print(("ok   " if condition else "ÉCHEC ") + nom)
+    if not condition:
+        echecs.append(nom)
+
+
+def projet(nom, texte, **fichiers):
+    racine = TMP / nom
+    (racine / "pilotage").mkdir(parents=True)
+    (racine / "pilotage" / "kanban.md").write_text(texte, encoding="utf-8")
+    for chemin, contenu in fichiers.items():
+        chemin = {"claude": "CLAUDE.md", "equipe": "pilotage/equipe.md", "reglages": "pilotage/kanban-page.json"}[chemin]
+        (racine / chemin).write_text(contenu, encoding="utf-8")
+    return racine
+
+
+def construire(nom, texte, **fichiers):
+    return kanban.construire(projet(nom, texte, **fichiers))[0]
+
+
+def lancer(racine):
+    sortie, erreurs = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(erreurs):
+        code = kanban.main(["--projet", str(racine), "--sortie", str(racine / "page")])
+    return code, sortie.getvalue() + erreurs.getvalue()
+
+
+def titres(cartes):
+    return [c["t"] for c in cartes]
+
+
+# Kanban vide, tel que /demarrer le pose : le modèle de carte n'est pas une carte.
+gabarit = (RACINE / "skills" / "demarrer" / "gabarit-kanban.md").read_text(encoding="utf-8")
+vide = projet("vide", gabarit)
+code, dit = lancer(vide)
+page = (vide / "page" / "index.html").read_text(encoding="utf-8")
+verifier("kanban neuf : page fabriquée, 0 carte", code == 0 and "Cartes : 0 dans le fichier" in dit)
+verifier("kanban neuf : la page dit quoi faire", "/imperatrice:brief" in page and '"total": 0' in page)
+verifier("kanban neuf : Attend ta décision à défaut de pilote", ">Attend ta décision<" in page)
+verifier("modèle hors bloc de code : pas une carte",
+         construire("modele", "## Validé\n- [NNN-titre](missions/NNN-titre.md) · depuis le cycle N\n")["total"] == 0)
+
+plein = """# Kanban de Essai
+## Bac à sable
+_Idées à trier._
+**Un groupe**
+- Une idée sans lien
+## Validé
+- (en attente de Pascal) [001-choix](missions/001-choix.md) · Choisir la couleur
+- [002](missions/002-x.md) · depuis le cycle 1
+  - Homme : dev
+  - État : lancée le 2026-01-01
+## Planifié
+- [003-suite](missions/003-suite.md) — Titre au tiret long — dépend de : 002
+  - Mission : la suite
+    - détail profond
+ligne de continuation
+- **023** `dev` · photos rangées · [fiche](missions/023.md)
+- [essais] Essais de Pascal : export
+- Rien n'est pas lancée ici
+## En cours
+- Carte de la colonne
+## En revue
+- Carte en revue
+## Fait
+- Carte faite
+## Abandonné
+- Carte lâchée
+## Livraisons
+- cycle 1 · livraison
+"""
+d = construire("plein", plein, claude="d'Accompagnement. **Pascal garde les rênes, la décision.**\n")
+verifier("toutes les cartes, sans les livraisons", d["total"] == 11)
+verifier("pilote lu dans CLAUDE.md", d["pilote"] == "Pascal")
+verifier("attend : marque d'attente et essais du pilote",
+         titres(d["attend"]) == ["Choisir la couleur", "Essais de Pascal : export"])
+verifier("en cours : carte marquée lancée et colonne En cours",
+         titres(d["encours"]) == ["Mission 002", "Carte de la colonne"])
+verifier("ensuite : le reste, avec « pas lancée »", len(d["ensuite"]) == 3 and "Rien n'est pas lancée ici" in titres(d["ensuite"]))
+suite = d["ensuite"][0]
+verifier("tiret long et dépendance", suite["n"] == "003" and suite["t"] == "Titre au tiret long" and suite["a"] == ["002"])
+verifier("détail indenté et continuation gardés", suite["s"][-2:] == ["détail profond", "ligne de continuation"])
+verifier("carte sans lien à numéro en gras", d["ensuite"][1]["n"] == "023" and "photos" in d["ensuite"][1]["t"])
+verifier("lien sans titre : numéro gardé", d["encours"][0]["n"] == "002")
+verifier("colonne inconnue sous son nom", [x["nom"] for x in d["autres"]] == ["En revue"])
+verifier("Fait = terminées, idées avec leur groupe",
+         titres(d["finies"]) == ["Carte faite"] and d["idees"][0]["g"] == "Un groupe" and len(d["abandon"]) == 1)
+verifier("un seul projet : aucune mention", not any(c["p"] for c in d["ensuite"] + d["attend"]))
+
+verifier("pilote : ligne « Pilote : » d'equipe.md",
+         construire("pilote", "## Validé\n- a\n  - Homme : Ada\n", equipe="- **Pilote** : Ada\n")["pilote"] == "Ada")
+verifier("« Homme : <pilote> » attend",
+         titres(construire("homme", "## Planifié\n- a\n  - Homme : Ada\n", equipe="Pilote : Ada\n")["attend"]) == ["a"])
+
+multi = """```
+- [NNN-titre](missions/NNN-titre.md) · dépôt · depuis le cycle N
+```
+## Planifié
+- [004-a](missions/004-a.md) · alpha · Première · depuis le cycle 1
+- [005-b](missions/005-b.md) · beta — Deuxième
+- Troisième · alpha · depuis le cycle 2
+- Quatrième · beta · depuis le cycle 2
+"""
+d = construire("multi", multi)
+verifier("plusieurs projets, lus par le champ « dépôt » du modèle",
+         [c["p"] for c in d["ensuite"]] == ["alpha", "beta", "alpha", "beta"]
+         and titres(d["ensuite"]) == ["Première", "Deuxième", "Troisième", "Quatrième"])
+d = construire("declares", "## Planifié\n- Une chose · gamma\n", reglages=json.dumps({"url": "u", "projets": ["gamma"]}))
+verifier("projets déclarés dans kanban-page.json", d["ensuite"][0]["p"] == "gamma")
+
+d = construire("tetes", "## Planifié\n- (2026-01-02) Sujet daté\n- **017** `dev` (sonnet) · vrai titre\n")
+verifier("date et agent ne sont pas le titre", titres(d["ensuite"]) == ["Sujet daté", "vrai titre"])
+
+# Texte piégé : ni le script ni la page ne doivent le laisser vivre.
+piege = projet("piege", "# Kanban de <b>x</b>\n## Validé\n- </script><img src=x onerror=alert(1)> /*DONNEES*/null\n")
+code, dit = lancer(piege)
+page = (piege / "page" / "index.html").read_text(encoding="utf-8")
+verifier("piège : aucune balise ne sort des données",
+         code == 0 and "<img src=x" not in page and page.count("</script>") == 1 and "<b>x</b>" not in page)
+
+# Écart de compte : la fabrication s'arrête, sans page.
+ecart = projet("ecart", "## Validé\n- a\n- b\n")
+vraie = kanban.lire
+kanban.lire = lambda texte: [(n, c[:-1]) for n, c in vraie(texte)]
+code, dit = lancer(ecart)
+kanban.lire = vraie
+verifier("écart : arrêt qui le dit, aucune page",
+         code == 1 and "2 cartes dans kanban.md, 1 dans la page" in dit and not (ecart / "page").exists())
+code, dit = lancer(projet("ouvert", "## Validé\n```\n- cachée\n"))
+verifier("bloc de code non fermé : arrêt", code == 1 and "pas fermé" in dit)
+code, dit = lancer(TMP / "absent")
+verifier("kanban absent : message clair", code == 1 and "est absent" in dit)
+
+# Lancé comme la commande le fait, par python3 -I, depuis un dépôt : page hors du dépôt.
+depot = projet("depot", "## Validé\n- a\n")
+r = subprocess.run([sys.executable, "-I", str(RACINE / "skills" / "kanban" / "kanban.py"), "--projet", str(depot)],
+                   capture_output=True, text=True, env=dict(os.environ, XDG_CACHE_HOME=str(TMP / "cache")))
+chemin = re.search(r"Page : (.+)", r.stdout)
+verifier("page par défaut hors du projet, chemin complet dit",
+         r.returncode == 0 and chemin is not None and chemin.group(1).startswith(str(TMP / "cache"))
+         and Path(chemin.group(1)).is_file())
+
+# Le JavaScript de la page s'exécute-t-il ? Vérifié si node est là.
+if shutil.which("node"):
+    script = re.search(r"<script>(.*)</script>", page, re.S).group(1)
+    (TMP / "s.js").write_text(script, encoding="utf-8")
+    verifier("script de la page : syntaxe valide",
+             subprocess.run(["node", "--check", str(TMP / "s.js")]).returncode == 0)
+
+for skill in ("mission", "boucle", "bilan"):
+    texte = (RACINE / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+    verifier(f"/{skill} remet la page à jour si le fichier existe",
+             "Si `pilotage/kanban-page.json` existe" in texte or "si `pilotage/kanban-page.json` existe" in texte)
+
+shutil.rmtree(TMP)
+print(f"{len(echecs)} échec(s)")
+sys.exit(1 if echecs else 0)

@@ -1,0 +1,62 @@
+---
+name: kanban
+description: Montre pilotage/kanban.md en une page lisible en dix secondes (ce qui attend le pilote, en cours, ensuite avec les dépendances) et la met à jour à la même adresse. Règle propre au plugin, hors livre.
+---
+# /kanban — voir où l'on en est
+
+Règle propre au plugin, hors livre. `pilotage/kanban.md` reste **la seule source** : la page
+ne fait que l'afficher, on n'y modifie rien. Le kanban lui-même (cinq colonnes, gabarit) ne
+change pas, et tu ne le retouches pas pour que la page soit plus jolie.
+
+## 1. Fabriquer
+
+```
+python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/kanban/kanban.py" --projet "<racine du projet>"
+```
+
+(le script et son gabarit sont à côté de ce fichier). La sortie donne le titre, le compte des
+cartes par bloc, les projets et le chemin de la page, écrite hors du dépôt. Si le script
+refuse (écart de compte, bloc de code non fermé, kanban absent), dis-le avec son message et
+arrête-toi là : **ne publie pas une page incomplète** et ne contourne pas le contrôle.
+
+## 2. Mettre en ligne
+
+- **La session n'a pas d'outil de pages en ligne** (outil `Artifact` ou équivalent) : donne
+  le chemin complet de `index.html` à ouvrir dans un navigateur. Ce n'est pas une erreur.
+  N'écris pas `kanban-page.json`.
+- **`pilotage/kanban-page.json` n'existe pas** (première création) : montre d'abord ce qui
+  serait mis en ligne (titre, nombre de cartes par bloc, projets ; le texte des cartes et
+  leur détail partent avec) et **demande l'accord** de Pascal. Un kanban d'un dépôt privé
+  peut être confidentiel. Sans son oui, rien ne part : donne le chemin de la page locale.
+  Avec son oui : mets `index.html` en ligne, en page privée, puis écris
+  `pilotage/kanban-page.json` :
+
+  ```json
+  { "url": "<adresse rendue par l'outil>" }
+  ```
+
+- **Le fichier existe** : mets la page à jour **à cette adresse** (paramètre `url` de l'outil),
+  sans redemander. Ne crée jamais une seconde page à sa place : si l'adresse est refusée,
+  dis-le et demande quoi faire.
+
+Dis « mise à jour », jamais « publiée » : la page est privée, et c'est son propriétaire qui
+la partage.
+
+## Après /mission, /boucle et /bilan
+
+Ces commandes suivent les étapes ci-dessus juste après avoir changé le kanban, **seulement si
+`pilotage/kanban-page.json` existe** ; aucune page n'est créée sans demande. Un échec (script
+ou mise en ligne) ne bloque jamais leur travail : dis-le en une phrase et continue.
+
+## Ce que la page lit
+
+- **Attend <pilote>** : cartes de Validé et Planifié marquées en attente de décision ou
+  d'essai (« en attente de … », « à décider », « à essayer », « Homme : <pilote> »). Le nom
+  du pilote vient d'une ligne `Pilote : Nom` de `pilotage/equipe.md` ou du `CLAUDE.md`, ou de
+  « **Nom garde les rênes** » ; à défaut la page dit « Attend ta décision ».
+- **En cours** : la colonne de ce nom, et les cartes de Validé et Planifié marquées « lancée »
+  ou « en cours ». **Ensuite** : le reste de Validé et Planifié.
+- Terminé, Bac à sable et Abandonné sont repliés ; une colonne inconnue garde son nom ;
+  « Livraisons » n'est pas une colonne de cartes.
+- Plusieurs projets : un champ « dépôt » ou « projet » dans le modèle de carte du kanban
+  suffit ; sinon la liste `"projets": ["a", "b"]` de `kanban-page.json`.

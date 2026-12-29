@@ -372,7 +372,7 @@ d'une donnée au lieu de chercher la donnée d'une décision).
 | Les décisions d'architecture | `docs/adr/NNNN-titre.md` (gabarit `adr-france.md` du skill `brief`) |
 | L'équipe validée, le plafond humain, la délégation en cours | `pilotage/equipe.md` |
 | Les missions | `pilotage/missions/NNN-titre.md` (gabarit `fiche-mission.md` du skill `mission`) |
-| L'avancement | `pilotage/kanban.md` |
+| L'avancement | `pilotage/kanban.md` (vu en une page par `/imperatrice:kanban`, hors livre ; son adresse dans `pilotage/kanban-page.json`) |
 | La mémoire du projet | `pilotage/journal.md`, en ajout seul |
 | La commande de tests | `.claude/test-command` (une ligne) ; exigée pour « terminé » et pour la fusion |
 | La commande courte du hook (facultative) | `.claude/test-command-hook` ; ne sert qu'au hook, son vert n'est pas le vert complet |
