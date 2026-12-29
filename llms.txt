@@ -268,6 +268,11 @@ PR de pilotage comprises. Il ne lit le plafond que si la ligne de
 `- **PR ouvertes en même temps, au plus :** 3`. Un plafond écrit
 autrement n’est pas câblé.
 
+**Ce que change la 1.7.0 — trois cartes par colonne** (mission 407, hors
+livre). Sur la page du kanban, « Attend », « En cours » et « Ensuite »
+montrent trois cartes entières ; le reste défile. Le compte en tête
+reste le total.
+
 **Ce que change la 1.6.0 — la page du kanban** (mission 385, hors
 livre). Nouvelle commande `/imperatrice:kanban` (script Python sans
 dépendance, gabarit HTML). Aucune carte ne disparaît : le compte de la

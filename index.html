@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">imperatrice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -283,6 +283,7 @@
 </ul>
 <p>Dans un projet déjà démarré, les gabarits ne sont pas recopiés : ajouter à la main les nouvelles rubriques de <code>pilotage/equipe.md</code>. Le garde-fou, lui, s’applique dès la mise à jour, sur le plafond déjà écrit.</p>
 <p>Le garde-fou compte <strong>toutes</strong> les PR ouvertes du dépôt hors brouillon, PR de pilotage comprises. Il ne lit le plafond que si la ligne de <code>pilotage/equipe.md</code> est écrite telle quelle, gras compris : <code>- **PR ouvertes en même temps, au plus :** 3</code>. Un plafond écrit autrement n’est pas câblé.</p>
+<p><strong>Ce que change la 1.7.0 — trois cartes par colonne</strong> (mission 407, hors livre). Sur la page du kanban, « Attend », « En cours » et « Ensuite » montrent trois cartes entières ; le reste défile. Le compte en tête reste le total.</p>
 <p><strong>Ce que change la 1.6.0 — la page du kanban</strong> (mission 385, hors livre). Nouvelle commande <code>/imperatrice:kanban</code> (script Python sans dépendance, gabarit HTML). Aucune carte ne disparaît : le compte de la page est comparé à celui du fichier, un écart arrête la fabrication. Les cinq colonnes et le gabarit de kanban ne changent pas.</p>
 <p><strong>Note de la 1.5.1 — plus de fenêtre au lancement</strong> (mission 360). Un <code>SIGTERM</code>, <code>SIGINT</code> ou <code>SIGHUP</code> reçu par le hook pendant qu’il lançait la suite pouvait la laisser orpheline. Les gestionnaires sont maintenant posés avant le lancement. Rien d’autre ne change.</p>
 <p><strong>Note de la 1.5.0 — une commande de tests rapide pour le hook</strong> (mission 358). Quand la suite complète dépasse 630 s, le hook ne peut jamais conclure. Le projet peut alors écrire une commande courte dans <code>.claude/test-command-hook</code> : le hook la lance à la place de <code>.claude/test-command</code>. Absent ou vide, rien ne change.</p>
