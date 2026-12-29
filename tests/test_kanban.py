@@ -331,6 +331,37 @@ essai("titre contenant le repère des données", lambda: (lambda h: "<h1>Kanban 
 essai("release.yml lance les tests avant de publier",
       lambda: "tests/test_kanban.py" in (RACINE / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
 
+# --- Reprise 2 ----------------------------------------------------------------------------
+for titre in ("Livraisons :", "Livraisons ##", "Livraisons (3) :"):
+    essai(f"A : « ## {titre} » n'arrête pas", lambda titre=titre: cas(f"## Validé\n- a\n## {titre}\n- [012-x](missions/012-x.md)\n")["total"] == 1)
+
+
+def deps(texte):
+    return cas(f"## Validé\n- x · {texte}\n")["ensuite"][0]
+
+
+for texte, attendu in (("dépend de la 380 et de la 381", ["380", "381"]), ("dépend de : 380 fusionnée, 381", ["380", "381"]),
+                       ("dépend de : nemeton 376", ["376"]), ("dépend de : #345, 012", ["012"]),
+                       ("dépend de : 012 (PR 345)", ["012"]), ("dépend de : 012 fusionnée le 2026-12-20, PR #345", ["012"])):
+    essai(f"B : {texte!r}", lambda texte=texte, attendu=attendu: deps(texte)["a"] == attendu)
+essai("B : sans numéro lisible, le texte brut", lambda: (lambda c: c["a"] == [] and c["brut"] == "dépend de la carte des sols")(
+      deps("dépend de la carte des sols")))
+if shutil.which("node"):
+    essai("B : la page ne dit pas « Peut partir » sans numéro lisible", lambda: (lambda h: "dépend de la carte" in h and "Peut partir" not in h)(
+          afficher(cas("## Validé\n- x · dépend de la carte des sols · dépend de : 001\n## Terminé\n- [001-a](missions/001-a.md)\n"))["ensuite"]))
+
+for tete in ("Deux · Pascal, 2026-12-20", "x · n'est plus en attente de Pascal", "x · était en attente de Pascal, tranché le 2026-12-01",
+             "Pascal : a validé le 2026-12-01", "Idée de Luc et Pascal, à creuser"):
+    essai(f"C : n'attend pas {tete!r}", lambda tete=tete: cas(f"## Validé\n- {tete}\n", equipe=EQ)["attend"] == [])
+
+D = "## Validé\n- a\n  | Carte | Qui |\n  |---|---|\n  | [012-x](missions/012-x.md) | dev |\n  - après\n"
+essai("D : tableau indenté et sous-puce restent le détail",
+      lambda: (lambda d: d["total"] == 1 and "après" in d["ensuite"][0]["s"] and any("012-x" in x or "| x |" in x for x in d["ensuite"][0]["s"]))(cas(D)))
+for ligne in ("> citation", "*mot* suite"):
+    essai(f"E : {ligne!r} gardée ou signalée", lambda ligne=ligne: (lambda d: any(ligne in x for x in d["ensuite"][0]["s"]) or d["avis"])(
+          cas(f"## Validé\n- a\n{ligne}\n")))
+essai("F : un avis par paragraphe", lambda: len(cas("## Validé\n\nune\ndeux\ntrois\n\nquatre\n")["avis"]) == 2)
+
 shutil.rmtree(TMP)
 print(f"{len(echecs)} échec(s)")
 sys.exit(1 if echecs else 0)

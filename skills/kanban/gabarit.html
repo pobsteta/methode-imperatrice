@@ -95,7 +95,8 @@ const etat = (c, col) => {
   const reste = c.a.filter(n => !finies.has(n));
   let s = '';
   if (col === 'ensuite' && reste.length) s = '<span class="etat">Attend la ' + reste.map(e).join(' et la ') + '</span>';
-  else if (col === 'ensuite' && c.a.length) s = '<span class="etat">Peut partir</span>';
+  else if (col === 'ensuite' && c.a.length && !c.brut) s = '<span class="etat">Peut partir</span>';
+  if (col === 'ensuite' && c.brut) s = [s, '<span class="etat">' + e(c.brut.charAt(0).toUpperCase() + c.brut.slice(1)) + '</span>'].filter(Boolean).join(' · ');
   else if (col === 'attend' && c.le) s = 'Depuis le ' + e(c.le);
   else if (col === 'attend' && c.cycle) s = 'Depuis le cycle ' + e(c.cycle);
   

@@ -44,7 +44,7 @@ def modele(corps):
 
 
 def nom_colonne(titre):
-    return re.sub(r"\s*\(\d+\)\s*$", "", titre.replace("*", "")).strip(" #:")
+    return re.sub(r"\s*\(\d+\)$", "", titre.replace("*", "").strip(" #:")).strip(" #:")
 
 
 def compter(texte):
@@ -67,10 +67,10 @@ def compter(texte):
             commentaire = "-->" not in s
         elif re.match(r" {0,3}##(?!#)", ligne):
             colonne = s[2:].replace("*", "").strip().lower()
-        elif colonne is None or not re.fullmatch(r"livraisons( *\(\d+\))?", colonne):
+        elif colonne is None or not re.fullmatch(r"livraisons[\s#:]*(?:\(\d+\)[\s#:]*)?", colonne):
             numerotee = re.match(r"(?:(?:[-*+–•]|\d{1,3}[.)])\s*|\|\s*)(?:\(en attente[^)]*\)\s*)?\**\[\d{3}\w*-", s)
             puce = colonne is not None and re.match(r"(?:(?:[-+–]|\*(?!\s*\*)|\d{1,3}[.)])\s+|•)(?!\**\[?NNN-titre)", ligne)
-            if numerotee or (puce and not re.fullmatch(r"([-*_] *){3,}", s)):
+            if (numerotee and not (s.startswith("|") and ligne[0].isspace())) or (puce and not re.fullmatch(r"([-*_] *){3,}", s)):
                 vues.append(n)
     return vues
 
@@ -83,6 +83,7 @@ def lire(texte):
     """
     colonnes, avis, cartes, carte, hors = [], [], None, None, False
     groupe, cloture, commentaire, note, base, ouvert = "", "", False, False, 0, 0
+    paragraphe = None  # dernière ligne du paragraphe déjà signalé
 
     def signaler(n, motif):
         avis.append(f"ligne {n} : {motif}")
@@ -133,7 +134,7 @@ def lire(texte):
         if re.match(r"(#{3,6}|#)\s", brute) or re.fullmatch(r"\*\*[^*]+\*\*", brute.rstrip()):
             groupe, carte, note = nue.strip("#* "), None, False
             continue
-        if nue.startswith("|"):
+        if nue.startswith("|") and not (carte and indent > base):  # indenté dans une carte : son détail
             suivante = lignes[n].strip() if n < len(lignes) else ""
             separateur = r"\|[ :|-]*-[ :|-]*"
             if not re.fullmatch(separateur, nue) and not re.fullmatch(separateur, suivante):
@@ -152,12 +153,15 @@ def lire(texte):
                 if not modele(corps):
                     cartes.append(carte)
                 continue
-        if carte and (indent > base or not (note or nue.startswith(("_", ">", "*")))):
+        colle = bool(lignes[n - 2].strip())  # « > » ou « *mot* » collé à la carte : sa suite
+        if carte and (indent > base or (not note and not nue.startswith("_") and (colle or not nue.startswith((">", "*"))))):
             carte["suite"].append(nue)
         elif note or re.match(r"_|>|\*(?![*\s])", nue):
             carte, note = None, True
         else:
-            signaler(n, "texte rattaché à aucune carte : " + nue[:60])
+            if paragraphe != n - 1:  # un avis par paragraphe
+                signaler(n, "texte rattaché à aucune carte : " + nue[:60])
+            paragraphe, carte = n, None
     if cloture or commentaire:
         raise Erreur(f"kanban.md : le bloc de code ou le commentaire ouvert ligne {ouvert} n'est pas fermé ; "
                      "des cartes seraient cachées.")
@@ -201,7 +205,10 @@ def classer(colonne, tete, suite, groupe, nom):
     texte = sans_markdown(tete)
     etats = [x for x in suite if re.match(r"(?i)[-*+ ]*\**(état|statut|lancée?|homme)\b", x)]
     marques = r"\b(attend (ta|une|la) décision|à décider|à essayer|à trancher par" + (r"|reste à " + moi if moi else "") + r")"
-    if (re.search(attente, sans_markdown("\n".join([tete, *suite])))
+    # « n'est plus en attente », « était en attente » : ce n'est plus vrai.
+    present = re.sub(r"(?i)(?:\bn['’](?:est|était) (?:plus|pas)|\bplus|\bétait|\ba été|\bavait été) en attente[^·—.;,\n]*",
+                     "", sans_markdown("\n".join([tete, *suite])))
+    if (re.search(attente, present)
             or re.search(marques, "\n".join([tete, *[x for x in etats if not re.match(r"(?i)\W*homme", x)]]), re.I)
             or re.match(r"(?i)à (décider|essayer)\b", groupe)):
         return "attend"
@@ -215,8 +222,11 @@ def classer(colonne, tete, suite, groupe, nom):
         return "attend"
     if moi:
         nu = re.sub(r"^(\[[^\]]*\]\s*|\(\d{4}-\d\d-\d\d\)\s*|\d{3}\w*(?:-[\w-]+)?\s*[·—:]?\s*)+", "", texte)
-        agit = (r"(?i)^(?:" + moi + r"(?:\s*[,:]|\s+(?:puis|et)\b)|Essais de " + moi
-                + r"\b|[\w' -]{1,30}\b(?:puis|et) " + moi + r"\s*[,:])")
+        # Suivi d'une date ou d'un passé composé, le nom cite le pilote sans rien lui demander.
+        passe = r"(?!\s*(?:\d|le \d|(?:a|avait) \w+(?:é|is|it)\b))"
+        roles = r"(?:orchestrateur|claude|dev|testeur|relecteur|afficheur|acquereur|archiviste|analyste|contradicteur)"
+        agit = (r"(?i)^(?:" + moi + r"(?:\s*[,:]" + passe + r"|\s+(?:puis|et)\b)|Essais de " + moi
+                + r"\b|" + roles + r"\s+(?:puis|et) " + moi + r"\s*[,:]" + passe + r")")
         if any(re.search(agit, x) for x in [nu, *SEPARATEUR.split(nu)[:2]]):
             return "attend"
     return "ensuite"
@@ -243,13 +253,18 @@ def mesures(tout):
 
 
 def dependances(textes):
-    un = r"(?:(?:la |les )?(?:missions? )?\d{3}(?:bis|ter|quater)?\b(?:-[\w-]+)?(?:\s*\([^)]*\))?)"
-    motif = r"(?i)\bdépend de(?:s| la| :)?\s*:?\s*(" + un + r"(?:\s*(?:[,;+/]|et\b|puis\b)?\s*" + un + r")*)"
-    trouve = []
+    """(missions attendues, mentions « dépend de » sans numéro lisible, à montrer telles quelles)."""
+    trouve, brut = [], []
     for x in textes:
-        for m in re.finditer(motif, x):
-            trouve += re.findall(r"\b\d{3}(?:bis|ter|quater)?\b", re.sub(r"\([^)]*\)", "", m.group(1)))
-    return list(dict.fromkeys(trouve))
+        for m in re.finditer(r"(?i)\bdépend de\b(?:[^·—.\n]|\.(?!\s|$))*", x):
+            # Ni les parenthèses, ni les PR, dates, montants, versions et cycles ne sont des missions.
+            reste = re.sub(r"(?i)\([^)]*\)|(?:\b(?:PR|issue)\s*(?:[\w-]+\s+)?)?#\d+|\bPR\s*\d+|\d{4}-\d\d-\d\d"
+                           r"|\d\d/\d\d/\d{4}|\d+(?:,\d+)? \$|\bv?\d+(?:\.\d+)+|\bcycle \d+", " ", m.group(0))
+            numeros = re.findall(r"\b\d{3}(?:bis|ter|quater)?\b", reste)
+            trouve += numeros
+            if not numeros:
+                brut.append(m.group(0).strip())
+    return list(dict.fromkeys(trouve)), " ; ".join(dict.fromkeys(brut))
 
 
 def carte(tete, suite, groupe):
@@ -292,12 +307,12 @@ def carte(tete, suite, groupe):
         titre = re.sub(r"^\d{3}\w*-", "", fiche.rsplit("/", 1)[-1].removesuffix(".md")).replace("-", " ")
     titre = titre or ("Mission " + numero if numero else champs.pop(0) if champs else "Carte")
     detail = [sans_markdown(x[PUCE.match(x).end():] if PUCE.match(x) else x) for x in suite]
-    attend = dependances([sans_markdown(corps), *detail])
+    attend, brut = dependances([sans_markdown(corps), *detail])
     m = mesures(sans_markdown("\n".join([tete, *suite])))
     depuis = m["depuis"] or (date.group(1) if date else None)
     texte = " · ".join(([mention.group(1)] if mention else []) + champs + ([jour(date.group(1))] if date else []))
     return {"n": numero, "p": "", "t": titre, "d": texte, "s": detail, "g": sans_markdown(groupe),
-            "a": attend, "fiche": fiche, "tete": sans_markdown(tete), "max": m["max"], "cout": m["cout"],
+            "a": attend, "brut": brut, "fiche": fiche, "tete": sans_markdown(tete), "max": m["max"], "cout": m["cout"],
             "fin": m["fin"], "depuis": depuis, "cycle": m["cycle"]}
 
 
