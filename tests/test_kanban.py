@@ -276,7 +276,9 @@ essai("heure de Paris", lambda: d5["vu"].endswith("heure de Paris"))
 
 BOUCHON = """const els = {};
 const el = () => ({innerHTML: '', textContent: '', value: '', hidden: false, h: {}, addEventListener(n, f) { this.h[n] = f; },
-  insertAdjacentHTML(_, x) { this.innerHTML += x; }});
+  insertAdjacentHTML(_, x) { this.innerHTML += x; },
+  querySelectorAll: () => [], classList: {toggle() {}, contains: () => false}, style: {}, setAttribute() {}, removeAttribute() {}});
+globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 globalThis.document = {title: 't', getElementById: i => els[i] || (els[i] = el())};
 globalThis.localStorage = {getItem: () => null, setItem: () => {}};
 """
@@ -362,6 +364,89 @@ for ligne in ("> citation", "*mot* suite"):
           cas(f"## Validé\n- a\n{ligne}\n")))
 essai("F : un avis par paragraphe", lambda: len(cas("## Validé\n\nune\ndeux\ntrois\n\nquatre\n")["avis"]) == 2)
 
-shutil.rmtree(TMP)
+
+# Trois cartes visibles dans « Attend », « En cours » et « Ensuite », le reste par ascenseur
+# (mission 407). La page est jouée dans Chrome, quand il est là.
+SONDE = """(async () => {
+  const q = i => document.getElementById(i), pause = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150))));
+  const vu = () => Object.fromEntries(['attend', 'encours', 'ensuite', 'idees'].map(id => {
+    const b = q(id), a = [...b.querySelectorAll('article')], r = b.getBoundingClientRect();
+    return [id, {total: q('n-' + id).textContent, entieres: a.filter(x => { const c = x.getBoundingClientRect(); return c.top >= r.top - 1 && c.bottom <= r.bottom + 1; }).length,
+      defile: b.scrollHeight > b.clientHeight + 1, haut: b.scrollTop, clavier: b.getAttribute('tabindex'), role: b.getAttribute('role'), nom: b.getAttribute('aria-labelledby'),
+      barre: getComputedStyle(b).overflowY}];
+  }));
+  const r = {depart: vu()};
+  const d = q('ensuite').querySelector('details'); if (d) d.open = true; await pause(); r.detail = vu();
+  q('ensuite').scrollTop = 200; q('mot').value = 'carte'; q('mot').dispatchEvent(new Event('input', {bubbles: true})); await pause(); r.filtre = vu();
+  q('mot').value = 'introuvable'; q('mot').dispatchEvent(new Event('input', {bubbles: true})); await pause(); r.rien = vu();
+  return r;
+})()"""
+# Chrome est piloté en temps réel : sans images dessinées, la hauteur ne suivrait pas.
+PILOTE = r"""
+const {spawn} = require('child_process'), fs = require('fs');
+const [chrome, profil, url, largeur, sonde] = process.argv.slice(2);
+const dodo = t => new Promise(r => setTimeout(r, t));
+const c = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--remote-debugging-port=0', '--user-data-dir=' + profil, 'about:blank'], {stdio: 'ignore'});
+(async () => {
+  let port;
+  for (let i = 0; i < 200 && !port; i++) { await dodo(100); try { port = fs.readFileSync(profil + '/DevToolsActivePort', 'utf8').split('\n')[0]; } catch {} }
+  const cible = (await (await fetch('http://127.0.0.1:' + port + '/json/list')).json()).find(x => x.type === 'page');
+  const ws = new WebSocket(cible.webSocketDebuggerUrl);
+  await new Promise(r => ws.onopen = r);
+  let n = 0; const attente = {};
+  ws.onmessage = m => { const d = JSON.parse(m.data); if (attente[d.id]) attente[d.id](d.result); };
+  const dire = (method, params) => new Promise(r => { attente[++n] = r; ws.send(JSON.stringify({id: n, method, params})); });
+  await dire('Emulation.setDeviceMetricsOverride', {width: +largeur, height: 900, deviceScaleFactor: 1, mobile: +largeur < 620});
+  await dire('Page.navigate', {url});
+  await dodo(700);
+  const r = await dire('Runtime.evaluate', {expression: sonde, awaitPromise: true, returnByValue: true});
+  console.log(JSON.stringify(r.result.value));
+})().finally(() => c.kill());
+"""
+chrome = shutil.which("google-chrome") or shutil.which("chromium")
+
+
+def jouer(nombre, largeur):
+    detail = "\n  Une précision assez longue pour tenir sur plusieurs lignes de la carte." * 3
+    cartes = lambda debut, suite: "".join(f"- [{debut + i:03d}] carte {i} {suite}{detail}\n" for i in range(nombre))
+    texte = ("# Kanban\n\n## Validé\n" + cartes(100, "en attente de décision") + cartes(200, "(lancée)") + cartes(300, "à faire")
+             + "\n## Bac à sable\n" + cartes(400, "idée"))
+    racine = projet(f"defile-{nombre}-{largeur}", texte)
+    lancer(racine)
+    page = racine / "page" / "index.html"
+    html = re.sub(r'<link rel="stylesheet"[^>]*>', "", page.read_text(encoding="utf-8"))
+    page.write_text(html, encoding="utf-8")
+    (racine / "pilote.js").write_text(PILOTE, encoding="utf-8")
+    fait = subprocess.run(["node", str(racine / "pilote.js"), chrome, str(racine / "profil"), page.as_uri(), str(largeur), SONDE],
+                          capture_output=True, text=True, timeout=120)
+    return json.loads(fait.stdout) if fait.returncode == 0 and fait.stdout.startswith("{") else None
+
+
+if not chrome or not shutil.which("node"):
+    print("sauté : Chrome ou node absent, l'ascenseur des colonnes n'est pas joué")
+else:
+    for largeur in (1280, 800, 390):
+        for nombre in (0, 3, 4, 20):
+            r = jouer(nombre, largeur)
+            nom = f"{nombre} cartes, {largeur} px"
+            verifier(f"{nom} : la page a répondu", r is not None)
+            if r is None:
+                continue
+            for etape in ("depart", "detail", "filtre"):
+                for col in ("attend", "encours", "ensuite"):
+                    c = r[etape][col]
+                    if nombre > 3:
+                        bon = (c["entieres"] == 3 and c["defile"] and c["clavier"] == "0" and c["role"] == "region"
+                               and c["nom"] and c["barre"] == "auto" and c["total"] == str(nombre))
+                    else:
+                        bon = not c["defile"] and c["clavier"] is None and c["role"] is None and c["total"] == str(nombre)
+                    verifier(f"{nom}, {etape}, {col} : trois cartes au plus", bool(bon))
+            verifier(f"{nom} : un filtre remonte en haut", r["filtre"]["ensuite"]["haut"] == 0)
+            verifier(f"{nom} : filtre sans résultat, pas d'ascenseur",
+                     not r["rien"]["ensuite"]["defile"] and r["rien"]["ensuite"]["clavier"] is None)
+            verifier(f"{nom} : les idées ne changent pas",
+                     not r["depart"]["idees"]["defile"] and r["depart"]["idees"]["clavier"] is None)
+
+shutil.rmtree(TMP, ignore_errors=True)
 print(f"{len(echecs)} échec(s)")
 sys.exit(1 if echecs else 0)

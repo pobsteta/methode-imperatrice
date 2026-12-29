@@ -61,6 +61,8 @@ ou mise en ligne) ne bloque jamais leur travail : dis-le en une phrase et contin
   lancée va dans « En cours », même si « Homme : <pilote> ». Le nom
   du pilote vient d'une ligne `Pilote : Nom` de `pilotage/equipe.md` ou du `CLAUDE.md`, ou de
   « **Nom garde les rênes** » ; à défaut la page dit « Attend ta décision ».
+- « Attend <pilote> », « En cours » et « Ensuite » montrent trois cartes, le reste par un
+  ascenseur : tiens « Planifié » dans l'ordre de départ, seules les premières cartes se voient.
 - **En cours** : la colonne de ce nom, et les cartes de Validé et Planifié marquées « lancée »
   ou « en cours ». **Ensuite** : le reste de Validé et Planifié.
 - Terminé, Bac à sable et Abandonné sont repliés ; une colonne inconnue garde son nom ;
