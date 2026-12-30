@@ -519,6 +519,14 @@ jours = ["- a · terminée le 2026-12-22", "- sans date", "- c · terminée le 2
          "- sans date avant", "- d · terminée le 2026-12-19"]
 d = bk(0, cartes=jours)
 verifier("bilan : sans date rangée par sa place, jour du bilan compté avec lui", etat(d)[0] == 3 and not d["bilan"]["moins"])
+bas = ["- sans date", "- encore sans date"]
+d = bk(0, cartes=["- a · terminée le 2026-12-20", *bas])
+verifier("bilan : sans date en bas, sous une carte du jour du bilan ou d'avant, comptée avant",
+         "0 mission depuis" in d["bilan"]["ligne"] and "au " not in d["bilan"]["ligne"].split("depuis")[0])
+d = bk(0, cartes=["- a · terminée le 2026-12-22", *bas], regle="2 missions")
+verifier("bilan : sans date en bas, sous une carte postérieure au bilan, impossible à juger", etat(d)[1] == "verifier")
+d = bk(0, cartes=["- a · terminée le 2026-12-19", "- z · terminée le 2026-12-20", "- sans date"], regle="2 missions")
+verifier("bilan : sans date en bas d'une liste rangée à l'envers, pas comptée avant", "au plus 1 mission depuis" in d["bilan"]["ligne"])
 d = bk(0, cartes=["- a · terminée le 2026-12-22", "- sans date", "- d · terminée le 2026-12-19"])
 verifier("bilan : date douteuse, au moins N", "au moins 1 mission depuis" in d["bilan"]["ligne"])
 d = bk(0, cartes=["- [503-c](x) · terminée le 2026-12-22", "- [501-a](x) · terminée le 2026-12-21",
