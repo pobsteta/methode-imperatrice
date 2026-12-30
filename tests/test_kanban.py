@@ -330,8 +330,9 @@ essai("plusieurs projets : date et montant ne sont pas répétés", lambda: (lam
 # 11 et 12.
 essai("titre contenant le repère des données", lambda: (lambda h: "<h1>Kanban /*DONNEES*/null __ATTEND__</h1>" in h
       and h.count('"total"') == 1)(kanban.page(d5, "/*DONNEES*/null __ATTEND__")))
-essai("release.yml lance les tests avant de publier",
-      lambda: "tests/test_kanban.py" in (RACINE / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+essai("la release attend la CI, qui lance les tests", lambda: (lambda w:
+      "tests/test_kanban.py" in (w / "ci.yml").read_text(encoding="utf-8")
+      and "workflows: [ CI, Site ]" in (w / "release.yml").read_text(encoding="utf-8"))(RACINE / ".github" / "workflows"))
 
 # --- Reprise 2 ----------------------------------------------------------------------------
 for titre in ("Livraisons :", "Livraisons ##", "Livraisons (3) :"):
@@ -394,11 +395,13 @@ const c = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--r
   const ws = new WebSocket(cible.webSocketDebuggerUrl);
   await new Promise(r => ws.onopen = r);
   let n = 0; const attente = {};
-  ws.onmessage = m => { const d = JSON.parse(m.data); if (attente[d.id]) attente[d.id](d.result); };
+  ws.onmessage = m => { const d = JSON.parse(m.data); if (d.method === 'Page.loadEventFired' && attente.charge) attente.charge(); if (attente[d.id]) attente[d.id](d.result); };
   const dire = (method, params) => new Promise(r => { attente[++n] = r; ws.send(JSON.stringify({id: n, method, params})); });
   await dire('Emulation.setDeviceMetricsOverride', {width: +largeur, height: 900, deviceScaleFactor: 1, mobile: +largeur < 620});
+  await dire('Page.enable', {});
+  const charge = new Promise(r => attente.charge = r);
   await dire('Page.navigate', {url});
-  await dodo(700);
+  await charge;
   const r = await dire('Runtime.evaluate', {expression: sonde, awaitPromise: true, returnByValue: true});
   console.log(JSON.stringify(r.result.value));
 })().finally(() => c.kill());

@@ -53,6 +53,7 @@ footer{margin:40px 0 48px;padding-top:12px;border-top:1px solid var(--trait);fon
 @media(min-width:621px) and (max-width:980px){#attend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}}
 @media(max-width:980px){.bord{grid-template-columns:repeat(2,minmax(0,1fr))}.atoi{grid-column:1/-1}}
 @media(max-width:620px){.bord{grid-template-columns:minmax(0,1fr)}.h{display:none}form{grid-template-columns:minmax(0,1fr)}}
+@media print{#attend.defile,#encours.defile,#ensuite.defile{max-height:none!important;overflow:visible!important}}
 </style>
 </head>
 <body>
@@ -120,7 +121,7 @@ const trois = b => [...b.querySelectorAll(':scope > article')].slice(0, 3);
 const hauteur = b => {
   if (!b.classList.contains('defile')) return;
   const haut = b.getBoundingClientRect().top - b.scrollTop;
-  b.style.maxHeight = Math.ceil(Math.max(...trois(b).map(x => x.getBoundingClientRect().bottom)) - haut) + b.offsetHeight - b.clientHeight + 'px';
+  b.style.maxHeight = Math.floor(Math.max(...trois(b).map(x => x.getBoundingClientRect().bottom)) - haut) + b.offsetHeight - b.clientHeight + 'px';
 };
 // suit le « Détail » ouvert, la largeur de la fenêtre et la police chargée
 const taille = new ResizeObserver(cartes => new Set(cartes.map(x => x.target.parentElement)).forEach(b => b && hauteur(b)));
