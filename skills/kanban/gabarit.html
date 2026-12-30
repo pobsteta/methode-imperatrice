@@ -19,6 +19,7 @@ h2{font-size:23px}
 header p{margin:6px 0 16px;color:var(--gris)}
 header #bilan{margin:14px 0 0;padding:8px 12px;border:1px solid var(--trait);border-left:8px solid var(--ink);color:var(--ink);font-weight:700}
 header #bilan.retard{border-color:var(--rouge);color:var(--rouge)}
+header #bilan a{display:block;min-height:24px}.num.mot{color:var(--rouge)}
 article.alerte{border:3px solid var(--plein);padding:12px;margin-bottom:12px}
 tr.bilan td{background:light-dark(#d2d2d2,#3d3d3d)}tr.bilan td:first-child{border-left:6px solid var(--plein);padding-left:8px}tr.bilan details{color:var(--ink)}
 form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;max-width:680px}
@@ -141,9 +142,9 @@ const ascenseur = id => {
   trois(b).forEach(x => taille.observe(x));
 };
 const B = D.bilan;
-const carteBilan = id => B.carte !== id ? '' : '<article' + (id === 'attend' ? ' class="alerte"' : '') + '><h3>' +
-  (id === 'attend' ? 'Bilan à faire' : 'Bilan à prévoir') + '</h3><p>' + e(B.compte) + '</p>' +
-  (id === 'attend' ? '<p class="etat">Plus de nouvelle mission avant ce bilan</p>' : '') + '</article>';
+const carteBilan = id => B.carte !== id ? '' : '<article' + (id === 'attend' ? ' class="alerte"' : '') + '><div><span class="num mot">Bilan</span></div><h3>' +
+  (id === 'attend' ? 'à faire' : B.etat === 'verifier' ? 'à vérifier' : 'à prévoir') + '</h3><p>' + e(B.compte) + '</p>' +
+  (B.bloque ? '<p class="etat">Plus de nouvelle mission avant ce bilan</p>' : '') + '</article>';
 const colonne = (id, liste) => {
   const l = liste.filter(garde);
   $('n-' + id).textContent = l.length + (B.carte === id ? 1 : 0);
@@ -172,12 +173,28 @@ const dessineFinies = () => {
   const lignes = tout.filter(c => c.faitLe ? vues <= montre : ++vues <= montre);
   const plus = x => x.length ? '<details><summary>Détail</summary>' + x.map(y => '<p>' + e(y) + '</p>').join('') + '</details>' : '';
   $('finies').innerHTML = tout.length ? '<table><thead><tr><th>N°</th>' + (plusieurs ? '<th>Projet</th>' : '') + '<th>Mission</th>' + (fin ? '<th class="h">Fin</th>' : '') + (cout ? '<th class="h">Coût</th>' : '') + '</tr></thead><tbody>' +
-    lignes.map(c => c.faitLe ? '<tr class="bilan"><td>Bilan</td>' + (plusieurs ? '<td></td>' : '') + '<td>' + e(c.t) + plus(c.s.filter(Boolean)) + '</td>' +
+    lignes.map(c => c.faitLe ? '<tr class="bilan"' + (c.iso === B.faits[0].iso ? ' id="dernier-bilan"' : '') + '><td>Bilan</td>' + (plusieurs ? '<td></td>' : '') + '<td>' + e(c.t) + plus(c.s.filter(Boolean)) + '</td>' +
     (fin ? '<td class="d h">' + e(c.faitLe) + '</td>' : '') + (cout ? '<td class="h"></td>' : '') + '</tr>' :
     '<tr><td>' + e(c.n || '–') + '</td>' + (plusieurs ? '<td>' + e(c.p) + '</td>' : '') +
     '<td>' + (c.f ? '<a href="' + e(c.f) + '">' + e(c.t) + '</a>' : e(c.t)) + plus([c.d, ...c.s].filter(Boolean)) + '</td>' + (fin ? '<td class="d h">' + e(c.le) + '</td>' : '') +
     (cout ? '<td class="d h">' + (c.cout ? e(c.cout) + ' $' : '') + '</td>' : '') + '</tr>').join('') + '</tbody></table>' +
     (l.length > montre ? '<button type="button" id="plus">Montrer 50 de plus</button>' : '') : '<p class="vide">' + (filtre() ? 'Aucune mission terminée avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
+  lien();
+};
+// Dernier bilan hors des lignes montrées : la ligne du haut y mène.
+const lien = () => {
+  $('bilan').innerHTML = B.faits.length && !$('dernier-bilan') ? '<a href="#dernier-bilan">' + e(B.ligne) + '</a>' : e(B.ligne);
+};
+const voirBilan = x => {
+  if (!x.target.closest('a')) return;
+  x.preventDefault();
+  $('mot').value = '';
+  memoire(cle + 'mot', '');
+  const i = avecBilans(D.finies.filter(garde)).findIndex(c => c.faitLe && c.iso === B.faits[0].iso);
+  montre = Math.max(montre, i + 1);
+  dessine();
+  $('d-finies').open = true;
+  $('dernier-bilan').scrollIntoView({block: 'center'});
 };
 const dessine = () => {
   taille.disconnect();
@@ -189,7 +206,7 @@ const memoire = (cle, v) => { try { if (v === undefined) return localStorage.get
 
 $('vu').textContent = D.total + (D.total > 1 ? ' cartes, état du ' : ' carte, état du ') + D.vu;
 $('rien').hidden = D.total > 0;
-$('bilan').textContent = B.ligne;
+$('bilan').addEventListener('click', voirBilan);
 $('bilan').className = B.etat;
 D.autres.forEach((x, i) => {
   $('autres').insertAdjacentHTML('beforeend', '<section><div class="tete"><h2>' + e(x.nom) + '</h2><span class="nb" id="n-autre' + i + '"></span></div><div id="autre' + i + '"></div></section>');

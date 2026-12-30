@@ -66,8 +66,12 @@ les remplace.
 - Dernier bilan : la plus récente ligne `bilan du AAAA-MM-JJ` de « Livraisons ».
 - Missions depuis : les cartes de « Terminées » finies après ce jour. Celles du jour même
   comptent avec ce bilan, sauf numéro au-delà de ce que sa ligne dit couvrir (« missions X à Y »).
+- Date de fin : celle qui suit « terminée le », sinon la dernière après un mot de fin. Une date
+  impossible est ignorée et dite.
 - Une carte sans date est rangée par ses voisines datées. Dans le doute, ou s'il manque des
-  numéros sans carte, la page dit « au moins N ».
+  numéros, la page dit « au moins N ». Si ces cartes sans date pouvaient faire atteindre la
+  limite : « Échéance du bilan impossible à juger », carte « Bilan à vérifier ».
+- Seul un bilan inscrit et une limite atteinte pour sûr arrêtent `/boucle`.
 
 ## Ce que la page lit
 

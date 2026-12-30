@@ -35,6 +35,9 @@ s'oriente ; une boucle précipitée saute directement à l'action.
    `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/kanban/kanban.py"` (la même que sur la page ;
    règles de compte : skill `imperatrice:kanban`, « Le bilan »). Si elle dit « Bilan en
    retard », **ne lance rien** : dis-le et propose `/bilan`. Pascal peut passer outre ; c'est alors une ligne `écart`, signée de lui.
+   Si elle dit « impossible à juger », « non lue », « à vérifier » ou « premier bilan à faire »,
+   **avertis sans t'arrêter** : dis-le et demande quand a eu lieu le dernier bilan.
+   **À la clôture d'une mission**, écris sur sa carte « terminée le AAAA-MM-JJ » : le compte en dépend.
    Pose la question du carnet des écarts (fiche n° 3) :
    *qu'avons-nous vu que nous n'attendions pas ?* Et l'avons-nous vérifié ? Dans les
    rendus des agents, les tests, les retours de Pascal. Pour chaque écart, propose une

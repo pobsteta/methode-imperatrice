@@ -367,30 +367,46 @@ def liens(racine, cartes):
 
 MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
         "novembre", "décembre")
-TITRE_BILAN = re.compile(r"(?i)bilan du \d{4}-\d\d-\d\d")
-UNE_DATE = r"(\d{4}-\d\d-\d\d|\d{1,2}/\d\d/\d{4}|\d{1,2}(?:er)? (?:" + "|".join(MOIS) + r") \d{4})"
+# Pas collée à un mot ni à un tiret : « release-2026-11-55 » est un nom de version, pas une date.
+UNE_DATE = (r"(?<![\w-])(\d{4}-\d\d-\d\d|\d{1,2}/\d\d/\d{4}|\d{1,2}(?:er)? (?:" + "|".join(MOIS)
+            + r") \d{4})(?![\w-])")
 
 
 def iso(date):
-    """AAAA-MM-JJ, depuis les trois écritures lues."""
-    if "/" in date:
-        j, m, a = date.split("/")
-    elif " " in date:
-        j, m, a = date.split()
-        j, m = j.removesuffix("er"), MOIS.index(m.lower()) + 1
-    else:
-        return date
-    return f"{a}-{int(m):02}-{int(j):02}"
+    """AAAA-MM-JJ, depuis les trois écritures lues ; None si ce jour n'existe pas."""
+    try:
+        if "/" in date:
+            j, m, a = date.split("/")
+        elif " " in date:
+            j, m, a = date.split()
+            j, m = j.removesuffix("er"), MOIS.index(m.lower()) + 1
+        else:
+            a, m, j = date.split("-")
+        return datetime(int(a), int(m), int(j)).strftime("%Y-%m-%d")
+    except ValueError:
+        return None
 
 
 def date_fin(texte):
-    """Date de fin d'une carte terminée, None si aucune n'est écrite. Les mots sûrs d'abord."""
-    for mots in (r"fusionnée?s?|terminée?s?|livrée?s?",
-                 r"faite?s?|finie?s?|close?s?|clos|mergée?s?|publiée?s?|installée?s?|versée?s?"):
-        m = re.search(r"(?i)\b(?:" + mots + r")\b[^·\n]{0,80}?" + UNE_DATE, texte)
-        if m:
-            return iso(m.group(1))
-    return None
+    """(date de fin ou None, dates impossibles). « terminée le » d'abord, sinon la dernière après un mot de fin."""
+    impossibles = [d for d in re.findall(UNE_DATE, texte) if not iso(d)]
+    mots = r"fusionnée?s?|terminée?s?|livrée?s?|faite?s?|finie?s?|close?s?|clos|mergée?s?|publiée?s?|installée?s?|versée?s?"
+    for motif in (r"\bterminée?s? le " + UNE_DATE, r"\b(?:" + mots + r")\b[^·\n]{0,80}?" + UNE_DATE):
+        dates = []
+        for m in re.finditer("(?i)" + motif, texte):
+            # les dates qui suivent le mot, jusqu'au prochain « · » : « fusionnée le …, puis le … »
+            suite = re.match(r"[^·\n]*", texte[m.end():]).group()
+            dates += [iso(m.group(1))] + ([] if "terminée" in motif else [iso(d) for d in re.findall(UNE_DATE, suite)])
+        dates = [d for d in dates if d]
+        if dates:
+            return dates[-1], impossibles
+    return None, impossibles
+
+
+def lire_bilan(texte):
+    """(jour, suite) d'un « bilan du … », sous ses écritures ; None si ce n'en est pas un ou si le jour n'existe pas."""
+    m = re.match(r"(?i)bilan(?: n ?[°o]\.? ?\d+)? du " + UNE_DATE + r"[\s·:—]*(.*)", sans_markdown(texte).lstrip("#[ "))
+    return (iso(m.group(1)), m.group(2)) if m and iso(m.group(1)) else None
 
 
 def livraisons(texte):
@@ -405,6 +421,8 @@ def livraisons(texte):
             puce = PUCE.match(brute)
             if puce:
                 lignes.append([brute[puce.end():].strip()])
+            elif re.match(r"(?i)(\*\*|\[|#+ )?bilan\**\]? (du|n)", brute):  # sans puce
+                lignes.append([brute.strip()])
             elif lignes and brute[0].isspace():
                 lignes[-1].append(brute.strip())
     return lignes
@@ -422,21 +440,24 @@ def regle_bilan(racine):
     return 50, "missions", True
 
 
-def bilan(racine, texte, finies, toutes, en_preparation):
+def bilan(racine, texte, finies, toutes, en_preparation, impossibles):
     """Ce que la page dit du bilan : la ligne, la carte à produire, les bilans faits."""
-    faits, cycles = {}, 0
+    faits, cycles, non_lues, apres_lue = {}, 0, [], False
     for ligne in livraisons(texte):
-        m = re.match(r"(?i)\**bilan du (\d{4}-\d\d-\d\d)\**[\s·:—]*(.*)", ligne[0])
-        if m:
-            faits.setdefault(m.group(1), []).append(sans_markdown(" ".join([m.group(2), *ligne[1:]])))
-            cycles = 0
+        lu = lire_bilan(ligne[0])
+        if lu:
+            faits.setdefault(lu[0], []).append(sans_markdown(" ".join([lu[1], *ligne[1:]])))
+            cycles, apres_lue = 0, False
+        elif re.match(r"(?i)\W*bilan\b", ligne[0]) and "AAAA-MM-JJ" not in ligne[0]:
+            non_lues.append(sans_markdown(ligne[0])[:60])
+            apres_lue = True
         elif re.match(r"(?i)\**cycle \d", ligne[0]):
             cycles += 1
     dernier = max(faits, default=None)
     limite, unite, defaut = regle_bilan(racine)
     missions = [c for c in finies if not c.get("bilan")]
     dates = [c["iso"] for c in missions]
-    n, doute, sans_carte = 0, False, 0
+    n, sans_date, sans_carte = 0, 0, 0
     if unite == "cycles":
         n = cycles
     elif dernier is None:
@@ -459,14 +480,13 @@ def bilan(racine, texte, finies, toutes, en_preparation):
             if None not in voisines and len(cotes) == 1:
                 (apres if cotes.pop() else avant).append(c)
             else:
-                doute = True
+                sans_date += 1
         n = len(apres)
         # Numéros entre la dernière mission d'avant et la plus haute d'après, sans aucune carte.
         bas, haut = couvert or max(map(numero, avant), default=0), max(map(numero, apres), default=0)
         presents = {int(m.group(1)) for c in toutes if (m := re.match(r"\**\[?(\d{3})", c["n"] or c["tete"]))}
         if bas:
             sans_carte = len(set(range(bas + 1, haut)) - presents)
-    etat = "retard" if n >= limite else "prevoir" if n * 5 >= limite * 4 else ""
     annee = max([d for d in dates if d] + [dernier or ""])[:4]
 
     def en_clair(d):
@@ -474,18 +494,43 @@ def bilan(racine, texte, finies, toutes, en_preparation):
         mois = MOIS[int(m) - 1] if 0 < int(m) <= 12 else m
         return f"{'1er' if int(j) == 1 else int(j)} {mois}" + ("" if a == annee else " " + a)
 
-    unites = unite if n > 1 else unite[:-1]
-    compte = ("au moins " if doute or sans_carte else "") + f"{n} {unites}" + " depuis"
-    if sans_carte:
-        compte += f" ({sans_carte} numéro{'s' if sans_carte > 1 else ''} sans carte)"
-    morceaux = [f"Dernier bilan : {en_clair(dernier)}" if dernier else "Aucun bilan inscrit", compte,
-                f"Prochain à {limite} {unite} au plus tard" + (" (par défaut)" if defaut else "")]
-    if etat == "prevoir":
-        morceaux.append("Bilan à prévoir")
+    def nombre(x, quoi=unite):
+        return f"{x} {quoi if x > 1 else quoi[:-1]}"
+
+    incertain = n < limite <= n + sans_date
+    moins = bool(sans_date or sans_carte)
+    etat = ("verifier" if incertain or (apres_lue and dernier and n >= limite) or (non_lues and not dernier and n >= limite)
+            else "retard" if n >= limite else "prevoir" if n * 5 >= limite * 4 else "")
+    compte = ("au moins " if moins and n else "") + nombre(n) + " depuis"
+    if sans_date and not n:
+        compte = f"au plus {nombre(sans_date)} depuis"
+    terminees = f"{nombre(n)} " + ("terminée" + ("s" if n > 1 else "") if unite == "missions" else "écrit" + ("s" if n > 1 else ""))
+    echeance = f"Prochain à {limite} {unite} au plus tard" + (" (par défaut)" if defaut else "")
+    tete = f"Dernier bilan : {en_clair(dernier)}" if dernier else "Aucun bilan inscrit"
+    if non_lues and not dernier:
+        tete, compte = "Ligne « bilan » de « Livraisons » non lue", terminees
+    if incertain:
+        compte = (f"{sans_date} mission{'s' if sans_date > 1 else ''} terminée{'s' if sans_date > 1 else ''} sans date")
+        morceaux = [tete, "Échéance du bilan impossible à juger : " + compte]
+    elif etat == "retard" and not dernier:
+        compte = terminees
+        morceaux = [f"{tete}, {terminees} : premier bilan à faire" + (" (limite par défaut)" if defaut else "")]
     elif etat == "retard":
-        morceaux[-1] = f"Bilan en retard : il était dû à {limite}" + (" (par défaut)" if defaut else "")
-    return {"n": n, "moins": bool(doute or sans_carte), "etat": etat, "ligne": " · ".join(morceaux), "compte": compte,
-            "carte": None if en_preparation else {"retard": "attend", "prevoir": "ensuite"}.get(etat),
+        morceaux = [tete, compte, f"Bilan en retard : il était dû à {limite}" + (" (par défaut)" if defaut else "")]
+    else:
+        morceaux = [tete, compte, echeance]
+        if etat:
+            morceaux.append("Bilan à prévoir" if etat == "prevoir" else "Échéance du bilan à vérifier")
+    if non_lues and dernier:
+        morceaux.append("une ligne « bilan » non lue")
+    if impossibles:
+        morceaux.append(f"{len(impossibles)} date{'s' if len(impossibles) > 1 else ''} impossible"
+                        f"{'s' if len(impossibles) > 1 else ''} ignorée{'s' if len(impossibles) > 1 else ''}")
+    avis = [f"ligne « bilan » de « Livraisons » non lue : {x}" for x in non_lues]
+    avis += [f"date impossible ignorée : {d}" for d in impossibles]
+    return {"n": n, "moins": moins, "etat": etat, "ligne": " · ".join(morceaux), "compte": compte, "avis": avis,
+            "bloque": bool(dernier) and etat == "retard",
+            "carte": None if en_preparation else {"retard": "attend", "prevoir": "ensuite", "verifier": "ensuite"}.get(etat),
             "faits": [{"iso": d, "le": jour(d), "t": "Bilan du " + en_clair(d), "s": faits[d]}
                       for d in sorted(faits, reverse=True)]}
 
@@ -518,14 +563,18 @@ def construire(racine):
         declares = []
     projets(texte, cartes, declares)
     for c in cartes:
-        c["bilan"] = bool(TITRE_BILAN.match(c["t"]))
+        c["bilan"] = bool(lire_bilan(c["t"]))
+    impossibles = []
     for c in blocs["finies"]:
-        c["iso"] = date_fin(sans_markdown("\n".join([c["tete"], *c["s"]])))
+        c["iso"], fausses = date_fin(sans_markdown("\n".join([c["tete"], *c["s"]])))
+        impossibles += fausses
     etat_bilan = bilan(racine, texte, blocs["finies"], cartes, any(
         c["bilan"] for b, liste in [*blocs.items(), *autres.items()] if b not in ("finies", "idees", "abandon")
-        for c in liste))
+        for c in liste), impossibles)
+    avis += etat_bilan.pop("avis")
     for c in cartes:
-        fin = c.pop("fin") or c.get("iso")
+        brute = c.pop("fin")
+        fin = c.get("iso") or (brute if brute and iso(brute) else None)
         c["le"] = jour(fin if c["bloc"] == "finies" else c["depuis"])  # fin, ou depuis quand elle attend
         if c.pop("bloc") == "attend":  # la page le dit déjà : date, plafond, « Attend <pilote> »
             redites = r"\d+(?:,\d+)? \$ au plus" + (r"|en attente de " + re.escape(nom) if nom else "")
