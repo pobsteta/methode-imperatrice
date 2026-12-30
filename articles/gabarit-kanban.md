@@ -13,7 +13,7 @@ N ≥ 2.)*
 
 *Modèle de carte :*
 
-    - [NNN-titre](https://github.com/pobsteta/methode-imperatrice/blob/main/skills/demarrer/missions/NNN-titre.md) · depuis le cycle N
+    - [NNN-titre](https://github.com/pobsteta/methode-imperatrice/blob/main/skills/demarrer/missions/NNN-titre.md) · depuis le cycle N · terminée le AAAA-MM-JJ (à la clôture)
       - Homme : qui
       - Mission : quoi, quand, combien
       - Moyens : comment, où, avec qui

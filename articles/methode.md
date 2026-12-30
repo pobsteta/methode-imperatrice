@@ -405,10 +405,10 @@ dit de l’effet MUM, chapitre 8).
   elle n’attend pas encore Pascal. Le hook ne voit que `gh` lancé dans
   Bash (`gh pr`, ou `gh api` là où `gh pr` est refusé), et laisse passer
   quand il ne sait pas (pas de plafond écrit, `gh` muet).
-- Le **bilan en retard** est écrit, pas câblé : passé le nombre de
-  cycles de `pilotage/equipe.md` (5 par défaut) sans `/bilan`, `/boucle`
-  ne lance rien et le propose. Pascal peut passer outre ; c’est inscrit
-  (`écart`).
+- Le **bilan en retard** est écrit, pas câblé : passé la limite de
+  `pilotage/equipe.md` (50 missions par défaut ; compte : skill
+  `imperatrice:kanban`) sans `/bilan`, `/boucle` ne lance rien et le
+  propose. Pascal peut passer outre ; c’est inscrit (`écart`).
 
 ### Le doute
 

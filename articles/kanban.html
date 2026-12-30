@@ -178,6 +178,34 @@ demande. Un échec (script ou mise en ligne) ne bloque jamais leur
 travail : dis-le en une phrase et continue.</p>
 </div>
 <div class="section level2">
+<h2 id="le-bilan">Le bilan<a class="anchor" aria-label="anchor" href="#le-bilan"></a>
+</h2>
+<p>Une ligne sous les filtres dit le dernier bilan, le compte depuis et
+l’échéance ; à 80 % de la limite la page produit la carte « Bilan à
+prévoir », à la limite « Bilan à faire ». N’écris jamais ces cartes-là à
+la main. Une carte « Bilan du AAAA-MM-JJ … » (skill
+<code>imperatrice:bilan</code>) les remplace.</p>
+<ul>
+<li>Limite : « Bilan au plus tard tous les : N missions » de
+<code>pilotage/equipe.md</code> (50 missions si la ligne manque).
+L’ancienne forme « N cycles » compte les lignes <code>cycle</code> de «
+Livraisons » écrites après la dernière ligne <code>bilan du</code>.</li>
+<li>Dernier bilan : la plus récente ligne
+<code>bilan du AAAA-MM-JJ</code> de « Livraisons ».</li>
+<li>Missions depuis : les cartes de « Terminées » finies après ce jour.
+Celles du jour même comptent avec ce bilan, sauf numéro au-delà de ce
+que sa ligne dit couvrir (« missions X à Y »).</li>
+<li>Date de fin : celle qui suit « terminée le », sinon la dernière
+après un mot de fin. Une date impossible est ignorée et dite.</li>
+<li>Une carte sans date est rangée par ses voisines datées. Dans le
+doute, ou s’il manque des numéros, la page dit « au moins N ». Si ces
+cartes sans date pouvaient faire atteindre la limite : « Échéance du
+bilan impossible à juger », carte « Bilan à vérifier ».</li>
+<li>Seul un bilan inscrit et une limite atteinte pour sûr arrêtent
+<code>/boucle</code>.</li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="ce-que-la-page-lit">Ce que la page lit<a class="anchor" aria-label="anchor" href="#ce-que-la-page-lit"></a>
 </h2>
 <ul>

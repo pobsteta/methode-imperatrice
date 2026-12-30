@@ -39,16 +39,20 @@ propose `/mission`.
     cause dans la Méthode, les Moyens, le Milieu, la Mesure et le
     Management avant la Main-d’œuvre : tu ne proposes jamais à Pascal de
     relire plus vite ni plus longtemps. **Le bilan en retard** (hors
-    livre, même section) : compte, dans la rubrique « Livraisons » du
-    kanban, les lignes `cycle N` écrites depuis la dernière ligne
-    `bilan du`. Si ce nombre atteint le « Bilan au plus tard tous les »
-    de `pilotage/equipe.md` (5 cycles par défaut), **ne lance rien** :
-    dis-le et propose `/bilan`. Pascal peut passer outre ; c’est alors
-    une ligne `écart`, signée de lui. Pose la question du carnet des
-    écarts (fiche n° 3) : *qu’avons-nous vu que nous n’attendions pas ?*
-    Et l’avons-nous vérifié ? Dans les rendus des agents, les tests, les
-    retours de Pascal. Pour chaque écart, propose une ligne `écart` au
-    journal, zéro ligne est permis :
+    livre, même section) : lis la ligne « Bilan : » qu’écrit
+    `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/kanban/kanban.py"` (la
+    même que sur la page ; règles de compte : skill
+    `imperatrice:kanban`, « Le bilan »). Si elle dit « Bilan en retard
+    », **ne lance rien** : dis-le et propose `/bilan`. Pascal peut
+    passer outre ; c’est alors une ligne `écart`, signée de lui. Si elle
+    dit « impossible à juger », « non lue », « à vérifier » ou « premier
+    bilan à faire », **avertis sans t’arrêter** : dis-le et demande
+    quand a eu lieu le dernier bilan. **À la clôture d’une mission**,
+    écris sur sa carte « terminée le AAAA-MM-JJ » : le compte en dépend.
+    Pose la question du carnet des écarts (fiche n° 3) : *qu’avons-nous
+    vu que nous n’attendions pas ?* Et l’avons-nous vérifié ? Dans les
+    rendus des agents, les tests, les retours de Pascal. Pour chaque
+    écart, propose une ligne `écart` au journal, zéro ligne est permis :
     `AAAA-MM-JJ · auteur · mission · écart · attendu : … · vu : … · vérifié : comment (ou « non ») · décision : garder / creuser (prochain essai, daté) / abandonner`
     On ne sanctionne pas un écart signalé. Nomme les **cartes
     immobiles** : celles du bac à sable, de « validé » et de « planifié

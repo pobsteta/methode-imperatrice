@@ -265,8 +265,9 @@ Cog’X et des entretiens d’Albert Moukheiber.
   permis dans les sessions de Claude Code dans le nuage. Il laisse
   passer quand il ne sait pas (pas de plafond écrit, `gh` muet) et ne
   voit pas une PR ouverte autrement que par `gh` dans Bash. `/boucle` ne
-  lance rien quand le `/bilan` est en retard (5 cycles par défaut) :
-  règle écrite, pas câblée.
+  lance rien quand le `/bilan` est en retard (limite dans
+  `pilotage/equipe.md`, 50 missions par défaut) : règle écrite, pas
+  câblée.
 - **Le doute** : sous « Ma réponse d’abord », Pascal écrit « Ce qui me
   ferait changer d’avis » (brief et fiche de mission) ;
   `pilotage/equipe.md` nomme un contradicteur humain (« aucun » est

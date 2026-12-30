@@ -11,6 +11,12 @@ seulement qu’il avance. La petite boucle seule, on court sans progresser
 
 ## Étapes
 
+**Au début** (hors livre), ouvre au kanban une carte ordinaire « Bilan
+du AAAA-MM-JJ · … » dans « En cours », ou dans la rubrique qui attend
+l’Homme (« en attente de ») quand tu lui poses une question ; tiens-y la
+question du moment. **À la fin**, écris la ligne « Livraisons »
+(dernière étape) et retire la carte.
+
 1.  **Analyse** : lancer l’`analyste` sur les échecs du cycle (tests, PR
     à reprendre, retours terrain de Pascal), et lui faire compter les
     lignes `écart` et `cap` du journal depuis le dernier bilan. Retenir
