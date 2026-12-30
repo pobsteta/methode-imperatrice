@@ -48,7 +48,7 @@ article summary{min-height:32px;color:var(--gris)}
 [hidden]{display:none!important}.autres{margin-top:28px}.autres:empty{display:none}.bas{margin-top:44px}.bas>details>summary{font-size:19px;font-weight:700;border-top:1px solid var(--trait);min-height:56px}
 .bas>details>summary span{margin-left:auto;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;font-size:15px;color:var(--ink)}
-td,th{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--trait);overflow-wrap:anywhere}
+td,th{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--trait);overflow-wrap:break-word}td.m{overflow-wrap:anywhere}
 th{font-size:14px;color:var(--gris);font-weight:500;border:0}
 td:first-child{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .d{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -173,10 +173,10 @@ const dessineFinies = () => {
   const lignes = tout.filter(c => c.faitLe ? vues <= montre : ++vues <= montre);
   const plus = x => x.length ? '<details><summary>Détail</summary>' + x.map(y => '<p>' + e(y) + '</p>').join('') + '</details>' : '';
   $('finies').innerHTML = tout.length ? '<table><thead><tr><th>N°</th>' + (plusieurs ? '<th>Projet</th>' : '') + '<th>Mission</th>' + (fin ? '<th class="h">Fin</th>' : '') + (cout ? '<th class="h">Coût</th>' : '') + '</tr></thead><tbody>' +
-    lignes.map(c => c.faitLe ? '<tr class="bilan"' + (c.iso === B.faits[0].iso ? ' id="dernier-bilan"' : '') + '><td>Bilan</td>' + (plusieurs ? '<td></td>' : '') + '<td>' + e(c.t) + plus(c.s.filter(Boolean)) + '</td>' +
+    lignes.map(c => c.faitLe ? '<tr class="bilan"' + (c.iso === B.faits[0].iso ? ' id="dernier-bilan"' : '') + '><td>Bilan</td>' + (plusieurs ? '<td></td>' : '') + '<td class="m">' + e(c.t) + plus(c.s.filter(Boolean)) + '</td>' +
     (fin ? '<td class="d h">' + e(c.faitLe) + '</td>' : '') + (cout ? '<td class="h"></td>' : '') + '</tr>' :
     '<tr><td>' + e(c.n || '–') + '</td>' + (plusieurs ? '<td>' + e(c.p) + '</td>' : '') +
-    '<td>' + (c.f ? '<a href="' + e(c.f) + '">' + e(c.t) + '</a>' : e(c.t)) + plus([c.d, ...c.s].filter(Boolean)) + '</td>' + (fin ? '<td class="d h">' + e(c.le) + '</td>' : '') +
+    '<td class="m">' + (c.f ? '<a href="' + e(c.f) + '">' + e(c.t) + '</a>' : e(c.t)) + plus([c.d, ...c.s].filter(Boolean)) + '</td>' + (fin ? '<td class="d h">' + e(c.le) + '</td>' : '') +
     (cout ? '<td class="d h">' + (c.cout ? e(c.cout) + ' $' : '') + '</td>' : '') + '</tr>').join('') + '</tbody></table>' +
     (l.length > montre ? '<button type="button" id="plus">Montrer 50 de plus</button>' : '') : '<p class="vide">' + (filtre() ? 'Aucune mission terminée avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
   lien();

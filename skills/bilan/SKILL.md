@@ -15,6 +15,10 @@ un monde qui a changé.
 poses une question ; tiens-y la question du moment. **À la fin**, écris la ligne
 « Livraisons » (dernière étape) et retire la carte.
 
+**Les actions du bilan précédent** (hors livre) : relis-les une par une au journal, faite
+ou non, avec la preuve. Une action qui demande une mission devient une carte du kanban
+**le jour même**, comme celles que ce bilan décide.
+
 1. **Analyse** : lancer l'`analyste` sur les échecs du cycle (tests, PR à reprendre,
    retours terrain de Pascal), et lui faire compter les lignes `écart` et `cap` du
    journal depuis le dernier bilan. Retenir deux ou trois causes ; les autres attendent

@@ -33,6 +33,9 @@ On revient en arrière : la main se reprend.
 - Tu appliques les règles de test propres au projet, nommées dans son `CLAUDE.md`
   (par exemple : coordonnées avec ordre et système explicites, et un test qui vérifie
   qu'un point du terrain tombe au bon endroit).
+- Rubriques « Si ça s'arrête en route » et « Chemin de l'utilisateur » de la fiche : un
+  test par cas, vu rouge avant le code, et un contrôle qui suit le chemin entier. Une
+  rubrique exigée mais vide : tu remontes.
 - Un code qui a l'air juste n'est pas un code vérifié.
 
 ## Plier ou tenir

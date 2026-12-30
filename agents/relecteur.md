@@ -35,6 +35,10 @@ On te donne une branche ou une PR et sa fiche de mission. Tu dis si elle est pr�
 7. **Simple, mais pas simpliste** : y a-t-il plus simple qui tienne ? Manque-t-il
    l'essentiel ?
 8. **Terrain** : l'échantillon à vérifier par Pascal est-il nommé ?
+9. **Pannes et chemin** : les rubriques « Si ça s'arrête en route » et « Chemin de
+   l'utilisateur » sont-elles remplies (ou « sans objet » à bon droit), chaque cas testé,
+   le chemin suivi en entier ? Cherche un cas oublié. Lis chaque texte montré à
+   l'utilisateur : ni code brut, ni anglais, ni renvoi vers un bouton qui n'existe pas.
 
 ## Rendu
 - Verdict : **prêt pour Pascal** / **à reprendre** (avec les points, classés).
