@@ -153,6 +153,8 @@ premier.
 
 - **Versions** : toute PR qui touche le plugin monte `plugin.json`. La CI échoue sinon
   (`scripts/verifier_version.py`).
+  _Ajout du 2026-12-30 : n'est plus vrai depuis la mission 403. `VERSION` est la seule source
+  du numéro et reste en `.9000` hors publication ; une PR ne monte plus `plugin.json`._
 - **Hooks** : Python 3, bibliothèque standard seulement ; code de sortie 2 pour
   bloquer. Ils doivent rester génériques, quel que soit le langage du projet.
 - **CI** : Claude Code épinglé en 2.1.290. `claude plugin validate .` doit passer.

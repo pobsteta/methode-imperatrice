@@ -450,6 +450,118 @@ else:
             verifier(f"{nom} : les idées ne changent pas",
                      not r["depart"]["idees"]["defile"] and r["depart"]["idees"]["clavier"] is None)
 
+# --- le bilan (mission 409) ---
+def bk(faites, livr=("2026-12-20",), encours="", regle="50 missions", nom=[0], cartes=None):
+    nom[0] += 1
+    if cartes is None:
+        cartes = [f"- [{500 + i}-m](missions/{500 + i}-m.md) · m{i} · terminée le 2026-12-21" for i in range(faites)]
+    t = "# Kanban de Essai\n## En cours\n" + encours + "\n## Terminé\n" + "\n".join(cartes) + "\n"
+    if livr is not None:
+        t += "## Livraisons\n" + "".join(f"- bilan du {d} · texte {i} <img src=x> · pour Marie\n" for i, d in enumerate(livr))
+    f = {"equipe": f"- **Bilan au plus tard tous les :** {regle}\n"} if regle else {}
+    return construire(f"bilan{nom[0]}", t, **f)
+
+
+def etat(d):
+    return d["bilan"]["n"], d["bilan"]["etat"]
+
+
+for n, attendu in ((0, ""), (39, ""), (40, "prevoir"), (49, "prevoir"), (50, "retard"), (108, "retard")):
+    verifier(f"bilan : {n} missions depuis", etat(bk(n)) == (n, attendu))
+d = bk(32)
+verifier("bilan : la ligne", d["bilan"]["ligne"] ==
+         "Dernier bilan : 20 décembre · 32 missions depuis · Prochain à 50 missions au plus tard")
+verifier("bilan : à prévoir, dit", bk(40)["bilan"]["ligne"].endswith("Bilan à prévoir"))
+verifier("bilan : en retard, dit", bk(50)["bilan"]["ligne"].endswith("Bilan en retard : il était dû à 50"))
+verifier("bilan : la carte de la page", bk(39)["bilan"]["carte"] is None and bk(40)["bilan"]["carte"] == "ensuite"
+         and bk(50)["bilan"]["carte"] == "attend")
+d = bk(3, livr=())
+verifier("bilan : aucun inscrit", etat(d) == (3, "") and d["bilan"]["ligne"].startswith("Aucun bilan inscrit · 3 missions"))
+verifier("bilan : kanban sans rubrique Livraisons", etat(bk(41, livr=None)) == (41, "prevoir"))
+d = bk(1, livr=("2026-12-20", "2026-12-20"))
+verifier("bilan : deux le même jour, une entrée, deux paragraphes",
+         len(d["bilan"]["faits"]) == 1 and len(d["bilan"]["faits"][0]["s"]) == 2)
+verifier("bilan : une ligne bilan n'est pas une mission", d["total"] == 1)
+for rubrique in ("", "en attente de Marie"):
+    d = bk(50, encours=f"- Bilan du 2026-12-30 · quelle cause ? {rubrique}")
+    verifier("bilan en préparation : une seule carte " + rubrique, d["bilan"]["carte"] is None
+             and d["bilan"]["n"] == 50 and sum(c.get("bilan", False) for c in d["encours"] + d["attend"]) == 1)
+verifier("bilan : sans règle, 50 par défaut, dit", "50 missions au plus tard (par défaut)" in bk(1, regle="")["bilan"]["ligne"])
+cycles = "## Terminé\n## Livraisons\n- cycle 1 · a\n- bilan du 2026-12-20 · b\n" + "".join(f"- cycle {i} · c\n" for i in range(2, 7))
+d = construire("cycles", cycles, equipe="- **Bilan au plus tard tous les :** 5 cycles\n")
+verifier("bilan : ancienne règle en cycles", etat(d) == (5, "retard") and "5 cycles depuis" in d["bilan"]["ligne"])
+formes = ["faite le 2026-12-22", "installée le 22/12/2026 à 01 h", "terminée le 22 décembre 2026", "close le 2026-12-22"]
+verifier("bilan : autres formes de date", bk(0, cartes=[f"- m{i} · {f}" for i, f in enumerate(formes)])["bilan"]["n"] == 4)
+jours = ["- a · terminée le 2026-12-22", "- sans date", "- c · terminée le 2026-12-21", "- jour même · terminée le 2026-12-20",
+         "- sans date avant", "- d · terminée le 2026-12-19"]
+d = bk(0, cartes=jours)
+verifier("bilan : sans date rangée par sa place, jour du bilan compté avec lui", etat(d)[0] == 3 and not d["bilan"]["moins"])
+d = bk(0, cartes=["- a · terminée le 2026-12-22", "- sans date", "- d · terminée le 2026-12-19"])
+verifier("bilan : date douteuse, au moins N", "au moins 1 mission depuis" in d["bilan"]["ligne"])
+d = bk(0, cartes=["- [503-c](x) · terminée le 2026-12-22", "- [501-a](x) · terminée le 2026-12-21",
+                  "- [500-z](x) · terminée le 2026-12-19"])
+verifier("bilan : numéro sans carte, au moins N", "au moins 2 missions depuis ·" in d["bilan"]["ligne"] and "sans carte" not in d["bilan"]["ligne"])
+t = ("## Terminé\n- [301-c](x) · terminée le 2026-12-20\n- [300-b](x) · terminée le 2026-12-20\n"
+     "- [298-a](x) · terminée le 2026-12-20\n## Livraisons\n- bilan du 2026-12-20 (missions 280 à 298) · a\n")
+d = construire("couvert", t)
+verifier("bilan : le jour même, au-delà des numéros couverts, comptée après", etat(d)[0] == 2
+         and d["bilan"]["moins"])
+html_bilan = projet("bilanhtml", "## Terminé\n## Livraisons\n- bilan du 2026-12-20 · </script><img src=x>\n")
+lancer(html_bilan)
+page = (html_bilan / "page" / "index.html").read_text(encoding="utf-8")
+verifier("bilan : HTML du texte neutralisé", "<img src=x" not in page and "u003cimg src=x" in page)
+verifier("bilan : la ligne ne dépend pas du filtre projet, la carte bilan le traverse",
+         'id="bilan"' in page and "c.bilan ||" in page)
+code, dit = lancer(projet("biland", "## Terminé\n- a · terminée le 2026-12-22\n"))
+verifier("bilan : la commande le dit", "Bilan : Aucun bilan inscrit · 1 mission depuis" in dit)
+
+
+# --- reprise 1 : jamais calme à tort ---
+vieux = [f"- [{600 + i}-m](missions/{600 + i}-m.md) · m{i} · depuis le cycle 3" for i in range(60)]
+b = bk(0, cartes=vieux)["bilan"]
+verifier("sans date après un bilan : impossible à juger, carte à vérifier", b["etat"] == "verifier" and b["carte"] == "ensuite"
+         and "Échéance du bilan impossible à juger : 60 missions terminées sans date" in b["ligne"]
+         and "0 mission " not in b["ligne"] and not b["bloque"])
+verifier("sans date sous la limite : jamais 0 mission", "au plus 3 missions depuis" in bk(0, cartes=vieux[:3])["bilan"]["ligne"])
+b = bk(50, livr=())["bilan"]
+verifier("aucun bilan à la limite : premier bilan à faire, sans bloquer", b["carte"] == "attend" and not b["bloque"]
+         and b["ligne"].startswith("Aucun bilan inscrit, 50 missions terminées : premier bilan à faire"))
+verifier("bilan inscrit et limite sûre : bloque", bk(50)["bilan"]["bloque"])
+
+
+def lu(ligne, n=1, carte=""):
+    t = "## En cours\n" + carte + "\n## Terminé\n" + "".join(f"- m{i} · terminée le 2026-12-22\n" for i in range(n))
+    nom = f"lu{len(os.listdir(TMP))}"
+    return construire(nom, t + "## Livraisons\n" + ligne + "\n")
+
+
+for forme in ("- bilan du 20 décembre 2026 · a", "- bilan n° 2 du 2026-12-20 · a", "- [bilan du 2026-12-20](b.md) · a",
+              "- **Bilan** du [20/12/2026](b.md)", "bilan du 2026-12-20 · sans puce"):
+    b = lu(forme)["bilan"]
+    verifier("ligne de bilan lue : " + forme, [f["iso"] for f in b["faits"]] == ["2026-12-20"])
+for forme in ("- bilan de décembre · a", "- bilan du 2026-13-45 · a"):
+    d = lu(forme, 50)
+    b = d["bilan"]
+    verifier("ligne de bilan non lue, dite : " + forme, "non lue" in b["ligne"] and "Aucun bilan" not in b["ligne"]
+             and not b["bloque"] and any("bilan" in a for a in d["avis"]))
+b = lu("- bilan du 2026-12-01 · a\n- bilan d'hier · b", 50)["bilan"]
+verifier("non lue après la dernière lue : ne bloque pas", b["etat"] == "verifier" and not b["bloque"] and "non lue" in b["ligne"])
+for titre in ("Bilan n° 2 du 2026-12-30", "Bilan du 30 décembre 2026", "[Bilan du 2026-12-30](b.md)"):
+    verifier("carte en préparation : " + titre, lu("", 50, "- " + titre + " · question")["bilan"]["carte"] is None)
+for texte, attendu in (("terminée le 2026-12-22 ; installée le 2026-12-25", "2026-12-22"),
+                       ("fusionnée le 2026-12-01, reprise, terminée le 2026-12-22", "2026-12-22"),
+                       ("fusionnée le 2026-12-01 puis livrée le 2026-12-23", "2026-12-23")):
+    verifier("deux dates : " + texte, kanban.date_fin(texte)[0] == attendu)
+d = construire("impossible", "## Terminé\n- a · terminée le 2026-13-45\n")
+verifier("date impossible : ignorée et dite", d["finies"][0]["iso"] is None and "date impossible" in d["bilan"]["ligne"]
+         and any("2026-13-45" in a for a in d["avis"]))
+verifier("un nom de version n'est pas une date",
+         kanban.date_fin("terminée : voir 120-release-2026-11-55.md, release-2026-11-05") == (None, []))
+lancer(projet("lien", "## Terminé\n- a\n## Livraisons\n- bilan du 2026-12-20\n"))
+page = (TMP / "lien" / "page" / "index.html").read_text(encoding="utf-8")
+verifier("page : grand mot Bilan, lien vers le dernier bilan", "num mot" in page and 'href="#dernier-bilan"' in page)
+
+
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"{len(echecs)} échec(s)")
 sys.exit(1 if echecs else 0)

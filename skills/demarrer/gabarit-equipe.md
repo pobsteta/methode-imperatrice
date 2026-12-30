@@ -17,7 +17,7 @@
 - **PR ouvertes en même temps, au plus :** 3
 - **Heures de relecture par semaine, au plus :** _…_
 - **Jours sans relecture :** _…_
-- **Bilan au plus tard tous les :** 5 cycles
+- **Bilan au plus tard tous les :** 50 missions
 - **Rythme de relecture de Pascal :** _…_
 
 ## Contradicteur humain

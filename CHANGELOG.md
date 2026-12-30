@@ -8,3 +8,4 @@ numéro est `AAAA.M.N`. Date à l'heure de Paris : `## AAAA.M.N — AAAA-MM-JJ`.
 
 - Versions calendaires `AAAA.M.N` ; une fusion ne publie plus rien tant que `VERSION` finit par `.9000`.
 - Page du kanban : impression des colonnes entières, plus de liseré de la quatrième carte.
+- Page du kanban : le bilan visible (ligne sous les filtres, carte à 80 % et à la limite, bilans faits grisés dans les Terminées) ; limite par défaut : 50 missions au lieu de 5 cycles.

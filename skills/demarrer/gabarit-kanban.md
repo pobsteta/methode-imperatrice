@@ -12,7 +12,7 @@ rien lancé. Une carte est immobile quand dernier cycle − N ≥ 2.)_
 _Modèle de carte :_
 
 ```
-- [NNN-titre](missions/NNN-titre.md) · depuis le cycle N
+- [NNN-titre](missions/NNN-titre.md) · depuis le cycle N · terminée le AAAA-MM-JJ (à la clôture)
   - Homme : qui
   - Mission : quoi, quand, combien
   - Moyens : comment, où, avec qui
