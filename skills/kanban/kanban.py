@@ -469,6 +469,8 @@ def bilan(racine, texte, finies, toutes, en_preparation, impossibles):
         couvert = max((int(y) for y in re.findall(r"\bmissions \d{3} à (\d{3})\b", " ".join(faits[dernier]))),
                       default=None)
         numero = lambda c: int(c["n"][:3]) if c["n"] else 0
+        datees = [d for d in dates if d]
+        recent_en_tete = bool(datees) and datees[0] >= datees[-1]
         for i, c in enumerate(missions):
             if c["iso"]:
                 hors = couvert and c["iso"] == dernier and numero(c) > couvert
@@ -479,6 +481,8 @@ def bilan(racine, texte, finies, toutes, en_preparation, impossibles):
             cotes = {d > dernier for d in voisines if d}
             if None not in voisines and len(cotes) == 1:
                 (apres if cotes.pop() else avant).append(c)
+            elif recent_en_tete and voisines[1] is None and voisines[0] and voisines[0] <= dernier:
+                avant.append(c)  # tout en bas : plus ancienne qu'une carte que le bilan a comptée
             else:
                 sans_date += 1
         n = len(apres)
@@ -572,6 +576,13 @@ def construire(racine):
         c["bilan"] for b, liste in [*blocs.items(), *autres.items()] if b not in ("finies", "idees", "abandon")
         for c in liste), impossibles)
     avis += etat_bilan.pop("avis")
+    for c in cartes:  # le bilan en préparation : sa date en titre, la question dessous
+        if c["bilan"] and c["bloc"] != "finies":
+            d, question = lire_bilan(c["t"])
+            a, m, j = d.split("-")
+            an = "" if a == str(datetime.now().year) else " " + a
+            c["t"] = f"Bilan du {'1er' if int(j) == 1 else int(j)} {MOIS[int(m) - 1]}{an}"
+            c["d"] = " · ".join(x for x in (question, c["d"]) if x)
     for c in cartes:
         brute = c.pop("fin")
         fin = c.get("iso") or (brute if brute and iso(brute) else None)
