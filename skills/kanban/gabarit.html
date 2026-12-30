@@ -17,6 +17,10 @@ h1,h2,.num{font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
 h1{font-size:clamp(32px,5vw,46px);letter-spacing:-.02em}
 h2{font-size:23px}
 header p{margin:6px 0 16px;color:var(--gris)}
+header #bilan{margin:14px 0 0;padding:8px 12px;border:1px solid var(--trait);border-left:8px solid var(--ink);color:var(--ink);font-weight:700}
+header #bilan.retard{border-color:var(--rouge);color:var(--rouge)}
+article.alerte{border:3px solid var(--plein);padding:12px;margin-bottom:12px}
+tr.bilan td{background:light-dark(#d2d2d2,#3d3d3d)}tr.bilan td:first-child{border-left:6px solid var(--plein);padding-left:8px}tr.bilan details{color:var(--ink)}
 form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;max-width:680px}
 label{font-size:14px;color:var(--gris);display:grid;gap:4px}
 input,select{font:16px Archivo,Arial,sans-serif;width:100%;height:44px;padding:0 12px;border:1px solid var(--gris);border-radius:0;background:var(--bg);color:var(--ink)}
@@ -64,6 +68,7 @@ footer{margin:40px 0 48px;padding-top:12px;border-top:1px solid var(--trait);fon
 <label for="projet" id="l-projet">Projet<select id="projet"><option value="">Tous les projets</option></select></label>
 <label for="mot">Chercher<input id="mot" type="search" placeholder="Un numéro ou un mot" autocomplete="off"></label>
 </form>
+<p id="bilan"></p>
 </header>
 <main>
 <p class="vide" id="rien" hidden>Aucune carte pour l’instant. Lancez /imperatrice:brief, puis /imperatrice:mission : les missions validées arrivent ici.</p>
@@ -92,7 +97,7 @@ let montre = 12;
 const garde = c => {
   const p = $('projet').value, m = plat($('mot').value).trim();
   const tout = plat([c.n, c.p, c.t, c.d, (c.s || []).join(' ')].join(' '));
-  return (!p || c.p === p) && m.split(/\s+/).every(x => tout.includes(x));
+  return (!p || c.bilan || c.p === p) && m.split(/\s+/).every(x => tout.includes(x));
 };
 const etat = (c, col) => {
   const reste = c.a.filter(n => !finies.has(n));
@@ -135,20 +140,42 @@ const ascenseur = id => {
   hauteur(b);
   trois(b).forEach(x => taille.observe(x));
 };
+const B = D.bilan;
+const carteBilan = id => B.carte !== id ? '' : '<article' + (id === 'attend' ? ' class="alerte"' : '') + '><h3>' +
+  (id === 'attend' ? 'Bilan à faire' : 'Bilan à prévoir') + '</h3><p>' + e(B.compte) + '</p>' +
+  (id === 'attend' ? '<p class="etat">Plus de nouvelle mission avant ce bilan</p>' : '') + '</article>';
 const colonne = (id, liste) => {
   const l = liste.filter(garde);
-  $('n-' + id).textContent = l.length;
-  $(id).innerHTML = l.map(c => carte(c, id)).join('') || '<p class="vide">' + (filtre() ? 'Rien ici avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
+  $('n-' + id).textContent = l.length + (B.carte === id ? 1 : 0);
+  $(id).innerHTML = carteBilan(id) + l.map(c => carte(c, id)).join('') || '<p class="vide">' + (filtre() ? 'Rien ici avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
   if (id in NOMS) ascenseur(id);
+};
+// Les bilans faits, à leur date parmi les missions ; ils ne suivent que la recherche par mot.
+const avecBilans = missions => {
+  const m = plat($('mot').value).trim().split(/\s+/);
+  const bilans = B.faits.filter(x => m.every(y => plat('bilan ' + x.t + ' ' + x.le + ' ' + x.s.join(' ')).includes(y)));
+  const dates = D.finies.map(c => c.iso).filter(Boolean);
+  const monte = dates.length > 1 && dates[0] < dates[dates.length - 1];
+  const l = [...missions];
+  for (const x of monte ? [...bilans].reverse() : bilans) {
+    const i = l.findIndex(c => !c.faitLe && c.iso && (monte ? c.iso > x.iso : c.iso <= x.iso));
+    l.splice(i < 0 ? l.length : i, 0, {...x, faitLe: x.le});
+  }
+  return l;
 };
 const dessineFinies = () => {
   const l = D.finies.filter(garde);
   $('n-finies').textContent = l.length;
-  const fin = D.finies.some(c => c.le), cout = D.finies.some(c => c.cout);
-  $('finies').innerHTML = l.length ? '<table><thead><tr><th>N°</th>' + (plusieurs ? '<th>Projet</th>' : '') + '<th>Mission</th>' + (fin ? '<th class="h">Fin</th>' : '') + (cout ? '<th class="h">Coût</th>' : '') + '</tr></thead><tbody>' +
-    l.slice(0, montre).map(c => '<tr><td>' + e(c.n || '–') + '</td>' + (plusieurs ? '<td>' + e(c.p) + '</td>' : '') +
-    '<td>' + (c.f ? '<a href="' + e(c.f) + '">' + e(c.t) + '</a>' : e(c.t)) + (c.d || c.s.length ? '<details><summary>Détail</summary>' +
-    [c.d, ...c.s].filter(Boolean).map(x => '<p>' + e(x) + '</p>').join('') + '</details>' : '') + '</td>' + (fin ? '<td class="d h">' + e(c.le) + '</td>' : '') +
+  const tout = avecBilans(l);
+  const fin = D.finies.some(c => c.le) || B.faits.length > 0, cout = D.finies.some(c => c.cout);
+  let vues = 0;
+  const lignes = tout.filter(c => c.faitLe ? vues <= montre : ++vues <= montre);
+  const plus = x => x.length ? '<details><summary>Détail</summary>' + x.map(y => '<p>' + e(y) + '</p>').join('') + '</details>' : '';
+  $('finies').innerHTML = tout.length ? '<table><thead><tr><th>N°</th>' + (plusieurs ? '<th>Projet</th>' : '') + '<th>Mission</th>' + (fin ? '<th class="h">Fin</th>' : '') + (cout ? '<th class="h">Coût</th>' : '') + '</tr></thead><tbody>' +
+    lignes.map(c => c.faitLe ? '<tr class="bilan"><td>Bilan</td>' + (plusieurs ? '<td></td>' : '') + '<td>' + e(c.t) + plus(c.s.filter(Boolean)) + '</td>' +
+    (fin ? '<td class="d h">' + e(c.faitLe) + '</td>' : '') + (cout ? '<td class="h"></td>' : '') + '</tr>' :
+    '<tr><td>' + e(c.n || '–') + '</td>' + (plusieurs ? '<td>' + e(c.p) + '</td>' : '') +
+    '<td>' + (c.f ? '<a href="' + e(c.f) + '">' + e(c.t) + '</a>' : e(c.t)) + plus([c.d, ...c.s].filter(Boolean)) + '</td>' + (fin ? '<td class="d h">' + e(c.le) + '</td>' : '') +
     (cout ? '<td class="d h">' + (c.cout ? e(c.cout) + ' $' : '') + '</td>' : '') + '</tr>').join('') + '</tbody></table>' +
     (l.length > montre ? '<button type="button" id="plus">Montrer 50 de plus</button>' : '') : '<p class="vide">' + (filtre() ? 'Aucune mission terminée avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
 };
@@ -162,6 +189,8 @@ const memoire = (cle, v) => { try { if (v === undefined) return localStorage.get
 
 $('vu').textContent = D.total + (D.total > 1 ? ' cartes, état du ' : ' carte, état du ') + D.vu;
 $('rien').hidden = D.total > 0;
+$('bilan').textContent = B.ligne;
+$('bilan').className = B.etat;
 D.autres.forEach((x, i) => {
   $('autres').insertAdjacentHTML('beforeend', '<section><div class="tete"><h2>' + e(x.nom) + '</h2><span class="nb" id="n-autre' + i + '"></span></div><div id="autre' + i + '"></div></section>');
 });

@@ -182,7 +182,7 @@ MARQUEURS = {
     "skills/demarrer/gabarit-equipe.md#hors-livre-1.4.0": (
         ["**PR ouvertes en même temps, au plus :** 3",
          "**Heures de relecture par semaine, au plus :**", "**Jours sans relecture :**",
-         "**Bilan au plus tard tous les :** 5 cycles", "## Contradicteur humain"],
+         "**Bilan au plus tard tous les :** 50 missions", "## Contradicteur humain"],
         [],
         "hors livre (mission 014, version 1.4.0) ; la première ligne est lue par le hook",
     ),

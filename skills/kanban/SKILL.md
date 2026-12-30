@@ -53,6 +53,22 @@ Ces commandes suivent les étapes ci-dessus juste après avoir changé le kanban
 `pilotage/kanban-page.json` contient une `url`** ; aucune page n'est créée sans demande. Un échec (script
 ou mise en ligne) ne bloque jamais leur travail : dis-le en une phrase et continue.
 
+## Le bilan
+
+Une ligne sous les filtres dit le dernier bilan, le compte depuis et l'échéance ; à 80 % de la
+limite la page produit la carte « Bilan à prévoir », à la limite « Bilan à faire ». N'écris
+jamais ces cartes-là à la main. Une carte « Bilan du AAAA-MM-JJ … » (skill `imperatrice:bilan`)
+les remplace.
+
+- Limite : « Bilan au plus tard tous les : N missions » de `pilotage/equipe.md` (50 missions si
+  la ligne manque). L'ancienne forme « N cycles » compte les lignes `cycle` de « Livraisons »
+  écrites après la dernière ligne `bilan du`.
+- Dernier bilan : la plus récente ligne `bilan du AAAA-MM-JJ` de « Livraisons ».
+- Missions depuis : les cartes de « Terminées » finies après ce jour. Celles du jour même
+  comptent avec ce bilan, sauf numéro au-delà de ce que sa ligne dit couvrir (« missions X à Y »).
+- Une carte sans date est rangée par ses voisines datées. Dans le doute, ou s'il manque des
+  numéros sans carte, la page dit « au moins N ».
+
 ## Ce que la page lit
 
 - **Attend <pilote>** : cartes de Validé et Planifié marquées en attente de décision, d'accord
