@@ -112,7 +112,15 @@ const etat = (c, col) => {
   const r = [s, c.max ? 'Plafond ' + e(c.max) + ' $' : ''].filter(Boolean).join(' · ');
   return r ? '<p>' + r + '</p>' : '';
 };
+// Le bilan en préparation : le grand mot, la date, la question ; encadré quand il attend.
+const enBilan = (c, col) => {
+  const q = c.d || (c.s || [])[0] || '', reste = (c.s || []).slice(c.d ? 0 : 1);
+  return '<article' + (col === 'attend' ? ' class="alerte"' : '') + '><div><span class="num mot">Bilan</span></div><h3>' + e(c.t) + '</h3>' +
+    (q ? '<p>' + e(q) + '</p>' : '') + (reste.length || c.f ? '<details><summary>Détail</summary>' + reste.map(x => '<p>' + e(x) + '</p>').join('') +
+    (c.f ? '<p><a href="' + e(c.f) + '">Lire la fiche</a></p>' : '') + '</details>' : '') + '</article>';
+};
 const carte = (c, col) => {
+  if (c.bilan && (col === 'attend' || col === 'encours')) return enBilan(c, col);
   const direct = col === 'attend' && c.d && c.d.length < 260;
   const suite = [direct ? '' : c.d, ...(c.s || [])].filter(Boolean);
   const plus = suite.length || c.f ? '<details><summary>Détail</summary>' + suite.map(x => '<p>' + e(x) + '</p>').join('') +
@@ -147,6 +155,7 @@ const carteBilan = id => B.carte !== id ? '' : '<article' + (id === 'attend' ? '
   (B.bloque ? '<p class="etat">Plus de nouvelle mission avant ce bilan</p>' : '') + '</article>';
 const colonne = (id, liste) => {
   const l = liste.filter(garde);
+  if (id === 'attend' || id === 'encours') l.sort((a, b) => !!b.bilan - !!a.bilan);  // le bilan en tête
   $('n-' + id).textContent = l.length + (B.carte === id ? 1 : 0);
   $(id).innerHTML = carteBilan(id) + l.map(c => carte(c, id)).join('') || '<p class="vide">' + (filtre() ? 'Rien ici avec ce filtre.' : 'Rien pour l’instant.') + '</p>';
   if (id in NOMS) ascenseur(id);

@@ -58,7 +58,8 @@ ou mise en ligne) ne bloque jamais leur travail : dis-le en une phrase et contin
 Une ligne sous les filtres dit le dernier bilan, le compte depuis et l'échéance ; à 80 % de la
 limite la page produit la carte « Bilan à prévoir », à la limite « Bilan à faire ». N'écris
 jamais ces cartes-là à la main. Une carte « Bilan du AAAA-MM-JJ … » (skill `imperatrice:bilan`)
-les remplace.
+les remplace : en tête de sa colonne, avec le grand mot « Bilan », la date et la question
+(encadrée de rouge quand elle attend une réponse).
 
 - Limite : « Bilan au plus tard tous les : N missions » de `pilotage/equipe.md` (50 missions si
   la ligne manque). L'ancienne forme « N cycles » compte les lignes `cycle` de « Livraisons »

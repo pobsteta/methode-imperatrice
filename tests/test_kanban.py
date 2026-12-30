@@ -409,20 +409,21 @@ const c = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--r
 chrome = shutil.which("google-chrome") or shutil.which("chromium")
 
 
-def jouer(nombre, largeur):
-    detail = "\n  Une précision assez longue pour tenir sur plusieurs lignes de la carte." * 3
-    cartes = lambda debut, suite: "".join(f"- [{debut + i:03d}] carte {i} {suite}{detail}\n" for i in range(nombre))
-    texte = ("# Kanban\n\n## Validé\n" + cartes(100, "en attente de décision") + cartes(200, "(lancée)") + cartes(300, "à faire")
-             + "\n## Bac à sable\n" + cartes(400, "idée"))
+def jouer(nombre, largeur, texte=None, sonde=SONDE):
+    if texte is None:
+        detail = "\n  Une précision assez longue pour tenir sur plusieurs lignes de la carte." * 3
+        cartes = lambda debut, suite: "".join(f"- [{debut + i:03d}] carte {i} {suite}{detail}\n" for i in range(nombre))
+        texte = ("# Kanban\n\n## Validé\n" + cartes(100, "en attente de décision") + cartes(200, "(lancée)") + cartes(300, "à faire")
+                 + "\n## Bac à sable\n" + cartes(400, "idée"))
     racine = projet(f"defile-{nombre}-{largeur}", texte)
     lancer(racine)
     page = racine / "page" / "index.html"
     html = re.sub(r'<link rel="stylesheet"[^>]*>', "", page.read_text(encoding="utf-8"))
     page.write_text(html, encoding="utf-8")
     (racine / "pilote.js").write_text(PILOTE, encoding="utf-8")
-    fait = subprocess.run(["node", str(racine / "pilote.js"), chrome, str(racine / "profil"), page.as_uri(), str(largeur), SONDE],
+    fait = subprocess.run(["node", str(racine / "pilote.js"), chrome, str(racine / "profil"), page.as_uri(), str(largeur), sonde],
                           capture_output=True, text=True, timeout=120)
-    return json.loads(fait.stdout) if fait.returncode == 0 and fait.stdout.startswith("{") else None
+    return json.loads(fait.stdout) if fait.returncode == 0 and fait.stdout.startswith(("{", "[")) else None
 
 
 if not chrome or not shutil.which("node"):
@@ -449,6 +450,25 @@ else:
                      not r["rien"]["ensuite"]["defile"] and r["rien"]["ensuite"]["clavier"] is None)
             verifier(f"{nom} : les idées ne changent pas",
                      not r["depart"]["idees"]["defile"] and r["depart"]["idees"]["clavier"] is None)
+
+SONDE_BILAN = r"""['attend', 'encours'].map(id => { const a = document.querySelector('#' + id + ' > article');
+  return {mot: a.querySelector('.num.mot')?.textContent || '', titre: a.querySelector('h3').textContent,
+    question: a.querySelector('h3 + p')?.textContent || '', cadre: getComputedStyle(a).borderLeftWidth,
+    rouge: a.querySelector('.num.mot') ? getComputedStyle(a.querySelector('.num.mot')).color : '',
+    habits: !!a.querySelector('.proj, .groupe')}; })"""
+if chrome and shutil.which("node"):
+    texte = ("# Kanban\n\n## Validé\n### À décider par Marie\n- [101] autre\n- Bilan du 2026-12-20 · Question une ?\n"
+             "## En cours\n- [201] autre (lancée)\n- Bilan du 2026-12-20 · Question deux ?\n")
+    for largeur in (1280, 390):
+        r = jouer("bilan", largeur, texte, SONDE_BILAN)
+        nom = f"carte du bilan en préparation, {largeur} px"
+        verifier(f"{nom} : la page a répondu", r is not None)
+        if r is None:
+            continue
+        for c, q, cadre in zip(r, ("Question une ?", "Question deux ?"), ("3px", "0px")):
+            verifier(f"{nom}, {q} : en tête, grand mot rouge, date, question",
+                     c["mot"] == "Bilan" and c["titre"].startswith("Bilan du 20 décembre") and c["question"] == q
+                     and c["rouge"] == "rgb(209, 0, 32)" and c["cadre"] == cadre and not c["habits"])
 
 # --- le bilan (mission 409) ---
 def bk(faites, livr=("2026-12-20",), encours="", regle="50 missions", nom=[0], cartes=None):
@@ -486,6 +506,9 @@ for rubrique in ("", "en attente de Marie"):
     d = bk(50, encours=f"- Bilan du 2026-12-30 · quelle cause ? {rubrique}")
     verifier("bilan en préparation : une seule carte " + rubrique, d["bilan"]["carte"] is None
              and d["bilan"]["n"] == 50 and sum(c.get("bilan", False) for c in d["encours"] + d["attend"]) == 1)
+d = bk(50, encours="- Bilan du 2026-12-20 · Question 1 sur 4 : quoi d'abord ?")
+verifier("bilan en préparation : la date en titre, la question dessous",
+         [(c["t"].startswith("Bilan du 20 décembre"), c["d"]) for c in d["encours"]] == [(True, "Question 1 sur 4 : quoi d'abord ?")])
 verifier("bilan : sans règle, 50 par défaut, dit", "50 missions au plus tard (par défaut)" in bk(1, regle="")["bilan"]["ligne"])
 cycles = "## Terminé\n## Livraisons\n- cycle 1 · a\n- bilan du 2026-12-20 · b\n" + "".join(f"- cycle {i} · c\n" for i in range(2, 7))
 d = construire("cycles", cycles, equipe="- **Bilan au plus tard tous les :** 5 cycles\n")

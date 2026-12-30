@@ -572,6 +572,13 @@ def construire(racine):
         c["bilan"] for b, liste in [*blocs.items(), *autres.items()] if b not in ("finies", "idees", "abandon")
         for c in liste), impossibles)
     avis += etat_bilan.pop("avis")
+    for c in cartes:  # le bilan en préparation : sa date en titre, la question dessous
+        if c["bilan"] and c["bloc"] != "finies":
+            d, question = lire_bilan(c["t"])
+            a, m, j = d.split("-")
+            an = "" if a == str(datetime.now().year) else " " + a
+            c["t"] = f"Bilan du {'1er' if int(j) == 1 else int(j)} {MOIS[int(m) - 1]}{an}"
+            c["d"] = " · ".join(x for x in (question, c["d"]) if x)
     for c in cartes:
         brute = c.pop("fin")
         fin = c.get("iso") or (brute if brute and iso(brute) else None)
