@@ -44,7 +44,9 @@ propose `/mission`.
     même que sur la page ; règles de compte : skill
     `imperatrice:kanban`, « Le bilan »). Si elle dit « Bilan en retard
     », **ne lance rien** : dis-le et propose `/bilan`. Pascal peut
-    passer outre ; c’est alors une ligne `écart`, signée de lui. Si elle
+    passer outre ; c’est alors une ligne `écart`, signée de lui. « Bilan
+    en retard » l’emporte toujours : quand la ligne dit à la fois « en
+    retard » et « ligne « bilan » non lue », on ne lance rien. Si elle
     dit « impossible à juger », « non lue », « à vérifier » ou « premier
     bilan à faire », **avertis sans t’arrêter** : dis-le et demande
     quand a eu lieu le dernier bilan. **À la clôture d’une mission**,

@@ -123,6 +123,28 @@ rendre.*
 - **Comment saura-t-on que c’est juste :** *tests automatiques attendus,
   critères d’acceptation.*
 
+## Si ça s’arrête en route
+
+*Exigée dès que la mission touche un calcul long, une écriture de
+données ou une publication (hors livre) ; sinon « sans objet », une
+ligne. Une ligne par cas : le comportement attendu, et un test par cas.
+Cas sans objet : le dire, avec sa raison.*
+
+| Cas                                | Comportement attendu | Test |
+|------------------------------------|----------------------|------|
+| Interrompu au milieu               |                      |      |
+| Relancé                            |                      |      |
+| Lancé deux fois en même temps      |                      |      |
+| Service extérieur en panne ou lent |                      |      |
+| Numéro sauté ou déjà pris          |                      |      |
+
+## Chemin de l’utilisateur
+
+*Exigée dès qu’un écran, un message ou un document change ; sinon « sans
+objet », une ligne. Ce que la personne fait, clic par clic, sur de
+vraies données, et ce qu’elle lit. Un contrôle au moins suit ce chemin
+entier.*
+
 ## Terrain
 
 - **Échantillon que Pascal vérifiera :** *un écran, un export, un cas

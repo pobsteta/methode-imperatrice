@@ -30,6 +30,9 @@ d’agir.
 - Le **cas nominal** de la mission.
 - Les **cas du terrain** : saisie incomplète, absence de réseau, valeur
   hors référentiel, doublon, date incohérente.
+- Les rubriques « Si ça s’arrête en route » et « Chemin de l’utilisateur
+  » de la fiche : un test par cas, vu rouge, et un contrôle qui suit le
+  chemin entier.
 - Les **règles de test du projet**, nommées dans son `CLAUDE.md` (par
   exemple : un point du terrain doit tomber au bon endroit, le piège de
   la Somalie, latitude et longitude inversées).

@@ -67,7 +67,8 @@ Une ligne sous les filtres dit le dernier bilan, le compte depuis et
 l’échéance ; à 80 % de la limite la page produit la carte « Bilan à
 prévoir », à la limite « Bilan à faire ». N’écris jamais ces cartes-là à
 la main. Une carte « Bilan du AAAA-MM-JJ … » (skill `imperatrice:bilan`)
-les remplace.
+les remplace : en tête de sa colonne, avec le grand mot « Bilan », la
+date et la question (encadrée de rouge quand elle attend une réponse).
 
 - Limite : « Bilan au plus tard tous les : N missions » de
   `pilotage/equipe.md` (50 missions si la ligne manque). L’ancienne
@@ -80,9 +81,11 @@ les remplace.
   que sa ligne dit couvrir (« missions X à Y »).
 - Date de fin : celle qui suit « terminée le », sinon la dernière après
   un mot de fin. Une date impossible est ignorée et dite.
-- Une carte sans date est rangée par ses voisines datées. Dans le doute,
-  ou s’il manque des numéros, la page dit « au moins N ». Si ces cartes
-  sans date pouvaient faire atteindre la limite : « Échéance du bilan
+- Une carte sans date est rangée par ses voisines datées. Tout en bas
+  d’une liste rangée du plus récent au plus ancien, sous une carte du
+  jour du bilan ou d’avant, elle compte avec lui. Dans le doute, ou s’il
+  manque des numéros, la page dit « au moins N ». Si ces cartes sans
+  date pouvaient faire atteindre la limite : « Échéance du bilan
   impossible à juger », carte « Bilan à vérifier ».
 - Seul un bilan inscrit et une limite atteinte pour sûr arrêtent
   `/boucle`.
