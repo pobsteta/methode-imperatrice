@@ -249,7 +249,13 @@
 <div class="section level2">
 <h2 id="versions-et-releases">Versions et releases<a class="anchor" aria-label="anchor" href="#versions-et-releases"></a>
 </h2>
-<p>La version du plugin est celle de <code>.claude-plugin/plugin.json</code> (SemVer) : c’est elle que Claude Code lit pour proposer la mise à jour aux projets. <strong>Toute PR qui change le plugin monte cette version</strong> : correctif → <code>Z+1</code>, ajout (agent, commande, règle, garde-fou durci) → <code>Y+1</code>, rupture (chemin, nom de commande, garde-fou relâché, renommé ou déplacé) → <code>X+1</code>. Durcir un garde-fou (refuser ce qu’il laissait passer à tort) est un ajout : ce qu’il permettait à raison reste permis.</p>
+<p>Le numéro est <code>AAAA.M.N</code> (mois sans zéro, N repart à 1 chaque mois). La seule source de vérité est le fichier <a href="https://github.com/pobsteta/methode-imperatrice/blob/main/VERSION" class="external-link"><code>VERSION</code></a> ; le détail des versions est dans <a href="https://github.com/pobsteta/methode-imperatrice/blob/main/CHANGELOG.md" class="external-link"><code>CHANGELOG.md</code></a>. Entre deux versions, <code>VERSION</code> porte <code>X.9000</code>, X étant la dernière publiée (aujourd’hui <code>1.7.0.9000</code>, dernière version de l’ancienne numérotation), et <strong>une fusion ne publie rien</strong>. Publier :</p>
+<ol style="list-style-type: decimal">
+<li>PR qui pose <code>AAAA.M.N</code> dans <code>VERSION</code> et <code>plugin.json</code>, et <code>## AAAA.M.N — date</code> (heure de Paris) en tête de <code>CHANGELOG.md</code> ;</li>
+<li>à la fusion, une fois CI et Site verts, le tag <code>vAAAA.M.N</code> et la release partent seuls ;</li>
+<li>PR suivante : <code>VERSION</code> à <code>AAAA.M.N.9000</code> (la CI l’exige dès que le plugin change).</li>
+</ol>
+<p><strong>Entre deux versions</strong>, <code>plugin.json</code> garde le dernier numéro publié : Claude Code compare la version comme une simple chaîne (<a href="https://code.claude.com/docs/en/plugins/loading" class="external-link">documentation</a>), un <code>-9000</code> serait distribué aux postes puis les figerait. Un poste déjà installé à ce numéro garde donc sa copie en cache, sans les nouveautés de <code>main</code>, jusqu’à la version suivante ; une installation neuve prend le contenu de <code>main</code> sous ce même numéro.</p>
 <p><strong>Ce que change la 0.2.0</strong> : le plugin suit le livre imprimé du 20 octobre 2026 (harnais en sept points, « ma réponse d’abord » dans <code>/brief</code> et la fiche de mission, critère d’arrêt de la relecture, cartes immobiles nommées par <code>/boucle</code>, changements de cap au <code>/bilan</code>, carnet des écarts au journal) ; le journal est protégé par un invariant vérifié à chaque arrêt et en CI ; le hook de tests est testé et ne connaît plus aucun domaine.</p>
 <p><strong>Ce que change la 0.3.0</strong> : chaque fin de cycle propose une livraison, différente de la précédente, et pour qui : <code>/boucle</code> à la fin de chaque cycle, <code>/bilan</code> à la distance de la grande boucle, inscrites dans la rubrique « Livraisons » du kanban. Un cycle sans livraison neuve livre sa mauvaise nouvelle, « une livraison sur laquelle on apprend », dite tout de suite avec ce qu’elle nous apprend. La formule vient du brief au livre (<code>docs/livre/brief-livraison-fin-de-cycle.md</code>), en attendant le livre. Le hook de tests borne l’attente de son verrou : attente et tests tiennent dans 630 s, sous le délai du hook, et un verrou resté occupé arrête l’agent en le disant au lieu de le laisser couper sans vérification.</p>
 <p><strong>Ce que change la 0.4.0</strong> : un « Coût complet » de brief non renseigné s’écrit « inconnu » (gabarit du brief et <code>/brief</code>).</p>
@@ -324,7 +330,7 @@
 <tbody>
 <tr class="odd">
 <td>Chaque PR et chaque fusion</td>
-<td>tests des garde-fous, validation du plugin et de la marketplace, contrôle de version : le plugin a-t-il changé depuis le tag de sa version ? Si oui, la CI échoue tant que la version n’est pas montée</td>
+<td>tests des garde-fous, validation du plugin et de la marketplace, contrôle de version : <code>VERSION</code>, <code>plugin.json</code>, <code>CHANGELOG.md</code> et les tags concordent-ils ? Un numéro stable doit être la suite des tags</td>
 <td><code>ci.yml</code></td>
 </tr>
 <tr class="even">
@@ -333,14 +339,15 @@
 <td><code>pkgdown.yml</code></td>
 </tr>
 <tr class="odd">
-<td>Chaque fusion dans <code>main</code>
+<td>Après CI et Site verts sur <code>main</code>
 </td>
-<td>si la version n’a pas encore de tag : tag <code>vX.Y.Z</code> posé sur le commit fusionné et release GitHub, notes générées depuis les PR</td>
+<td>si <code>VERSION</code> est stable : tag <code>vAAAA.M.N</code> et release GitHub, notes tirées de <code>CHANGELOG.md</code>
+</td>
 <td><code>release.yml</code></td>
 </tr>
 </tbody>
 </table>
-<p>Les fichiers hors plugin (<code>README.md</code>, <code>LICENSE</code>, <code>.github/</code>, <code>scripts/</code>, <code>tests/</code>, et <code>docs/</code> et <code>pilotage/</code>, où ce dépôt applique la méthode à lui-même) peuvent changer sans montée de version ; leur fusion ne publie rien. Les badges en tête de page se mettent à jour seuls.</p>
+<p>Les fichiers hors plugin (<code>VERSION</code>, <code>CHANGELOG.md</code>, <code>README.md</code>, <code>LICENSE</code>, <code>.claude/</code>, <code>.github/</code>, <code>scripts/</code>, <code>tests/</code>, et <code>docs/</code> et <code>pilotage/</code>, où ce dépôt applique la méthode à lui-même) peuvent changer même sous un numéro stable déjà publié. Les badges en tête de page se mettent à jour seuls.</p>
 <p>Ce que la CI rejoue, à lancer avant de pousser :</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="ex">python3</span> tests/test_garde_main.py</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="ex">python3</span> tests/test_plafond_humain.py</span>

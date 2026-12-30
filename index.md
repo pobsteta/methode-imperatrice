@@ -130,13 +130,29 @@ projets à la mise à jour du plugin
 
 ## Versions et releases
 
-La version du plugin est celle de `.claude-plugin/plugin.json` (SemVer)
-: c’est elle que Claude Code lit pour proposer la mise à jour aux
-projets. **Toute PR qui change le plugin monte cette version** :
-correctif → `Z+1`, ajout (agent, commande, règle, garde-fou durci) →
-`Y+1`, rupture (chemin, nom de commande, garde-fou relâché, renommé ou
-déplacé) → `X+1`. Durcir un garde-fou (refuser ce qu’il laissait passer
-à tort) est un ajout : ce qu’il permettait à raison reste permis.
+Le numéro est `AAAA.M.N` (mois sans zéro, N repart à 1 chaque mois). La
+seule source de vérité est le fichier
+[`VERSION`](https://github.com/pobsteta/methode-imperatrice/blob/main/VERSION)
+; le détail des versions est dans
+[`CHANGELOG.md`](https://github.com/pobsteta/methode-imperatrice/blob/main/CHANGELOG.md).
+Entre deux versions, `VERSION` porte `X.9000`, X étant la dernière
+publiée (aujourd’hui `1.7.0.9000`, dernière version de l’ancienne
+numérotation), et **une fusion ne publie rien**. Publier :
+
+1.  PR qui pose `AAAA.M.N` dans `VERSION` et `plugin.json`, et
+    `## AAAA.M.N — date` (heure de Paris) en tête de `CHANGELOG.md` ;
+2.  à la fusion, une fois CI et Site verts, le tag `vAAAA.M.N` et la
+    release partent seuls ;
+3.  PR suivante : `VERSION` à `AAAA.M.N.9000` (la CI l’exige dès que le
+    plugin change).
+
+**Entre deux versions**, `plugin.json` garde le dernier numéro publié :
+Claude Code compare la version comme une simple chaîne
+([documentation](https://code.claude.com/docs/en/plugins/loading)), un
+`-9000` serait distribué aux postes puis les figerait. Un poste déjà
+installé à ce numéro garde donc sa copie en cache, sans les nouveautés
+de `main`, jusqu’à la version suivante ; une installation neuve prend le
+contenu de `main` sous ce même numéro.
 
 **Ce que change la 0.2.0** : le plugin suit le livre imprimé du 20
 octobre 2026 (harnais en sept points, « ma réponse d’abord » dans
@@ -351,16 +367,17 @@ manquaient. Un projet Android l’écrit désormais lui-même :
   (`~/.claude/settings.json` ou `.claude/settings.local.json`), avec le
   chemin écrit en entier : `env` ne développe ni `~` ni `$HOME`.
 
-| Quand                      | Quoi                                                                                                                                                                                                   | Workflow      |
-|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
-| Chaque PR et chaque fusion | tests des garde-fous, validation du plugin et de la marketplace, contrôle de version : le plugin a-t-il changé depuis le tag de sa version ? Si oui, la CI échoue tant que la version n’est pas montée | `ci.yml`      |
-| Chaque PR et chaque fusion | construction du site depuis les sources (`scripts/site.py`, sans copie du texte) ; publié sur `gh-pages` à la fusion seulement                                                                         | `pkgdown.yml` |
-| Chaque fusion dans `main`  | si la version n’a pas encore de tag : tag `vX.Y.Z` posé sur le commit fusionné et release GitHub, notes générées depuis les PR                                                                         | `release.yml` |
+| Quand                             | Quoi                                                                                                                                                                                                      | Workflow      |
+|-----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
+| Chaque PR et chaque fusion        | tests des garde-fous, validation du plugin et de la marketplace, contrôle de version : `VERSION`, `plugin.json`, `CHANGELOG.md` et les tags concordent-ils ? Un numéro stable doit être la suite des tags | `ci.yml`      |
+| Chaque PR et chaque fusion        | construction du site depuis les sources (`scripts/site.py`, sans copie du texte) ; publié sur `gh-pages` à la fusion seulement                                                                            | `pkgdown.yml` |
+| Après CI et Site verts sur `main` | si `VERSION` est stable : tag `vAAAA.M.N` et release GitHub, notes tirées de `CHANGELOG.md`                                                                                                               | `release.yml` |
 
-Les fichiers hors plugin (`README.md`, `LICENSE`, `.github/`,
-`scripts/`, `tests/`, et `docs/` et `pilotage/`, où ce dépôt applique la
-méthode à lui-même) peuvent changer sans montée de version ; leur fusion
-ne publie rien. Les badges en tête de page se mettent à jour seuls.
+Les fichiers hors plugin (`VERSION`, `CHANGELOG.md`, `README.md`,
+`LICENSE`, `.claude/`, `.github/`, `scripts/`, `tests/`, et `docs/` et
+`pilotage/`, où ce dépôt applique la méthode à lui-même) peuvent changer
+même sous un numéro stable déjà publié. Les badges en tête de page se
+mettent à jour seuls.
 
 Ce que la CI rejoue, à lancer avant de pousser :
 

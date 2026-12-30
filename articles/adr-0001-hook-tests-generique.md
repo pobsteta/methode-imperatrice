@@ -168,6 +168,10 @@ une case bloquante : « PR Surculus fusionnée et `git pull` fait dans son
 Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à
 payer pour cela ?
 
+> **Annotation du 2026-12-30 (mission 403)** : la règle SemVer citée ici
+> est remplacée par la numérotation `AAAA.M.N` (README, « Versions et
+> releases »). La décision ne change pas.
+
 ------------------------------------------------------------------------
 
 Source :
