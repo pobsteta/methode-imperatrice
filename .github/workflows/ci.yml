@@ -1,8 +1,8 @@
 name: CI
 
 # À chaque PR et à chaque fusion dans main : tests des garde-fous, validation du plugin
-# et de la marketplace, et contrôle de la version (plugin.json) : un changement du plugin
-# sans montée de version ne serait jamais proposé en mise à jour aux projets.
+# et de la marketplace, et contrôle de la version (VERSION, voir scripts/verifier_version.py).
+# Pas de `concurrency` annulable sur main : la release attend le succès de ce run.
 on:
   pull_request:
   push:
@@ -57,5 +57,5 @@ jobs:
           npx -y @anthropic-ai/claude-code@2.1.290 plugin validate .
           npx -y @anthropic-ai/claude-code@2.1.290 plugin validate .claude-plugin/plugin.json
 
-      - name: Version cohérente et montée si le plugin change
+      - name: Version cohérente (VERSION, manifeste, journal, tags)
         run: python3 scripts/verifier_version.py

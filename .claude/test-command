@@ -1,0 +1,1 @@
+for t in tests/test_*.py; do python3 "$t" || exit 1; done; python3 scripts/verifier_version.py
